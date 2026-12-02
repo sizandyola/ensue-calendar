@@ -1,0 +1,33 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-demo
+packages/core/types
+packages/core/scss
+packages/angular/src/lib/styles-content.ts
+reference-apps/.packs
+reference-apps/**/.angular
+
+# Test output
+coverage
+test-results
+playwright-report
+
+# Logs
+*.log
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+
+# Claude
+.claude
+
+# npm credentials — keep the template only
+.npmrc
+!.npmrc.example
+!reference-apps/*/.npmrc

@@ -1,0 +1,7 @@
+// Optional Sass helper (PRD TH-4): map design-system values to --ec-* tokens.
+// Usage: .my-app { @include ec-theme((color-accent: $brand, radius: 4px)); }
+@mixin ec-theme($tokens) {
+  @each $name, $value in $tokens {
+    --ec-#{$name}: #{$value};
+  }
+}

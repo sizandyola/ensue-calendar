@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-demo
+coverage
+test-results
+playwright-report
+packages/core/types
+packages/angular/src/lib/styles-content.ts
+package-lock.json
+reference-apps/**/.angular
+*.md

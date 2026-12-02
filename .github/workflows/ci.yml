@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, check, unit tests, build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ["22.x", "24.x"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run check
+      - run: npm run test:coverage
+      - run: npm run build
+      # after build: the web package type-checks against the emitted core types
+      - run: npm run type-check
+      - name: Dependency and sideEffects check (PK-4, PK-9)
+        run: npm run check:deps
+      - name: Bundle size report (PF-1)
+        run: npm run size
+      - if: matrix.node == '22.x'
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-dist
+          path: |
+            packages/core/dist
+            packages/core/types
+            packages/core/scss
+            packages/web/dist
+            packages/angular/dist
+          retention-days: 7
+
+  e2e:
+    name: E2E + axe (demo, plain-HTML IIFE page)
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:core
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  reference-apps:
+    name: Angular reference apps (standalone/zoneless/OnPush, NgModule/zone.js/Eager)
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Pack, install and build both reference apps
+        run: npm run ref
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ref
+
+  publish-dry-run:
+    name: Publish dry run
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - run: npm run publish:dry

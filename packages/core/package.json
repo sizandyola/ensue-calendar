@@ -1,0 +1,86 @@
+{
+  "name": "@ensue/calendar-core",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Ensue Calendar - custom elements (Svelte core): date, range, time and date-time pickers and scheduler",
+  "author": "Ensue",
+  "license": "MIT",
+  "homepage": "https://github.com/learnyourbenefits/ensue-calendar#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/learnyourbenefits/ensue-calendar.git",
+    "directory": "packages/core"
+  },
+  "main": "./dist/ensue-calendar.umd.js",
+  "module": "./dist/index.js",
+  "types": "./types/index.d.ts",
+  "unpkg": "./dist/ensue-calendar.min.js",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/ensue-calendar.umd.js"
+    },
+    "./date-picker": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/date-picker.js"
+    },
+    "./date-range-picker": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/date-range-picker.js"
+    },
+    "./time-picker": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/time-picker.js"
+    },
+    "./date-time-picker": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/date-time-picker.js"
+    },
+    "./scheduler": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/scheduler.js"
+    },
+    "./presets": {
+      "types": "./types/lib/presets/index.d.ts",
+      "import": "./dist/presets.js"
+    },
+    "./utils": {
+      "types": "./types/lib/index.d.ts",
+      "import": "./dist/utils.js"
+    },
+    "./style.css": "./dist/style.css",
+    "./theme.scss": "./scss/_theme.scss",
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "types",
+    "scss",
+    "README.md"
+  ],
+  "sideEffects": [
+    "*.css",
+    "./dist/index.js",
+    "./dist/date-picker.js",
+    "./dist/date-range-picker.js",
+    "./dist/time-picker.js",
+    "./dist/date-time-picker.js",
+    "./dist/scheduler.js",
+    "./dist/elements/*.js",
+    "./dist/ensue-calendar.min.js",
+    "./dist/ensue-calendar.umd.js"
+  ],
+  "publishConfig": {
+    "access": "restricted",
+    "registry": "https://pkgs.dev.azure.com/ensue/ee3f195b-1251-496f-be6d-ee7d048119fa/_packaging/ensue-packages/npm/registry/"
+  },
+  "keywords": [
+    "calendar",
+    "datepicker",
+    "scheduler",
+    "web-component",
+    "custom-element"
+  ]
+}

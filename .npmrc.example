@@ -1,0 +1,5 @@
+; Copy to .npmrc for publishing to the Ensue Azure Artifacts feed (PRD PK-7).
+; Authenticate with `vsts-npm-auth -config .npmrc` (Windows) or `npm login --registry=<url>`.
+; Never commit .npmrc — it is git-ignored.
+@ensue:registry=https://pkgs.dev.azure.com/ensue/ee3f195b-1251-496f-be6d-ee7d048119fa/_packaging/ensue-packages/npm/registry/
+always-auth=true

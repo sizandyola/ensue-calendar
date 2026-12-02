@@ -1,0 +1,32 @@
+name: Release
+
+# Manual: publishes the versions already bumped by `npm run changeset:version` (docs/RELEASE.md).
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+          registry-url: https://pkgs.dev.azure.com/ensue/ee3f195b-1251-496f-be6d-ee7d048119fa/_packaging/ensue-packages/npm/registry/
+          always-auth: true
+      - run: npm ci
+      - run: npm run test:run
+      - run: npm run build
+      - run: npm run check:deps
+      - name: Publish core, web, angular
+        run: npm run publish:core && npm run publish:web && npm run publish:angular
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.AZURE_ARTIFACTS_TOKEN }}
+      - name: Tag release
+        run: |
+          VERSION=$(node -p "require('./packages/core/package.json').version")
+          git tag "v$VERSION"
+          git push origin "v$VERSION"

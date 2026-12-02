@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ensue Calendar — fixture page (visual, isolation, drag)</title>
+    <!--
+      Deterministic fixture for e2e (TASKS 6.4–6.6, 6.11, 6.12, 6.18, 6.21): fixed date and events, options from the
+      query string, e.g. ?view=month&hostile=1&weekNumbers=1&weekend=0&startHour=8&endHour=18&slots=4&theme=dark
+      Requires `npm run build:core`.
+    -->
+    <link rel="stylesheet" href="../../packages/core/dist/style.css" />
+    <script src="../../packages/core/dist/ensue-calendar.min.js"></script>
+    <style>
+      body {
+        margin: 16px;
+        font-family: sans-serif;
+      }
+      #pickers {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="pickers">
+      <ensue-date-picker value="2026-03-11" label="Date"></ensue-date-picker>
+      <ensue-date-range-picker value="2026-03-01/2026-03-31" label="Range"></ensue-date-range-picker>
+      <ensue-time-picker value="2026-03-11T10:30" label="Time"></ensue-time-picker>
+      <ensue-date-time-picker value="2026-03-11T10:30" label="Date and time"></ensue-date-time-picker>
+    </div>
+    <ensue-scheduler id="scheduler" date="2026-03-11" height="720px"></ensue-scheduler>
+    <p id="last-request">none</p>
+    <script>
+      const q = new URLSearchParams(location.search);
+      if (q.get("hostile")) {
+        // An aggressive host stylesheet with element selectors: the components must look the same (TH-3).
+        const style = document.createElement("style");
+        style.textContent = `
+          * { box-sizing: content-box; }
+          div, span, p, td, th, li { line-height: 3; letter-spacing: 2px; text-transform: uppercase; }
+          button { margin: 8px; padding: 12px; background: hotpink; text-transform: uppercase; font-family: serif; border-radius: 0; }
+          input, select, textarea { border: 4px solid lime; margin: 10px; font-family: monospace; }
+          table { border-collapse: separate; border-spacing: 6px; }
+          td, th { padding: 12px; border: 1px solid red; }
+          ul { list-style: square; padding-left: 40px; }
+          h2, h3 { font-size: 40px; margin: 30px; }
+        `;
+        document.head.append(style);
+      }
+      const at = (d, h = 0, m = 0) => new Date(2026, 2, d, h, m);
+      const scheduler = document.getElementById("scheduler");
+      scheduler.events = [
+        { id: 1, title: "Standup", start: at(11, 9), end: at(11, 9, 30), location: "Room 1", categoryId: "work" },
+        { id: 2, title: "Design review", start: at(11, 9, 15), end: at(11, 10, 30), categoryId: "work" },
+        {
+          id: 3,
+          title: "Field visit",
+          start: at(12, 13),
+          end: at(12, 16),
+          location: "North plot",
+          categoryId: "field",
+        },
+        { id: 4, title: "Conference", start: at(16), end: at(18), allDay: true, categoryId: "travel" },
+        { id: 5, title: "Night irrigation", start: at(10, 22), end: at(11, 4), categoryId: "field" },
+        { id: 6, title: "Holiday", start: at(9), end: at(9), allDay: true, categoryId: "personal" },
+        { id: 7, title: "Locked", start: at(13, 11), end: at(13, 12), isReadonly: true },
+      ];
+      scheduler.categories = [
+        { id: "work", label: "Work", color: "#0969da" },
+        { id: "field", label: "Field", color: "#1a7f37" },
+        { id: "travel", label: "Travel", color: "#8250df" },
+        { id: "personal", label: "Personal", color: "#bf3989" },
+      ];
+      if (q.get("view")) scheduler.view = q.get("view");
+      if (q.get("theme")) document.querySelectorAll("[label], #scheduler").forEach((el) => (el.theme = q.get("theme")));
+      if (q.get("weekNumbers")) scheduler.showWeekNumber = true;
+      if (q.get("weekend") === "0") scheduler.showWeekend = false;
+      if (q.get("startHour")) scheduler.startHour = +q.get("startHour");
+      if (q.get("endHour")) scheduler.endHour = +q.get("endHour");
+      if (q.get("slots")) scheduler.timeScale = { interval: 60, slotCount: +q.get("slots") };
+      if (q.get("workHours"))
+        scheduler.workHours = { start: q.get("workHours").split("-")[0], end: q.get("workHours").split("-")[1] };
+      if (q.get("blocked")) scheduler.blocked = [{ start: at(13, 12), end: at(13, 14), label: "Maintenance" }];
+      for (const type of ["createrequest", "updaterequest", "deleterequest"]) {
+        scheduler.addEventListener(type, (e) => {
+          const ev = e.detail.event;
+          document.getElementById("last-request").textContent =
+            `${type} ${ev.title} ${ev.start.toISOString()} ${ev.end.toISOString()}`;
+        });
+      }
+    </script>
+  </body>
+</html>

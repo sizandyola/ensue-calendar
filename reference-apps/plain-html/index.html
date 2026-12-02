@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ensue Calendar — plain HTML (IIFE)</title>
+    <!-- CO-1: script-tag usage with no bundler. Requires `npm run build:core`. -->
+    <link rel="stylesheet" href="../../packages/core/dist/style.css" />
+    <script src="../../packages/core/dist/ensue-calendar.min.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Plain HTML reference</h1>
+      <ensue-date-picker theme="light"></ensue-date-picker>
+      <ensue-scheduler theme="dark"></ensue-scheduler>
+      <p id="api"></p>
+    </main>
+    <script>
+      document.getElementById("api").textContent =
+        typeof window.EnsueCalendar?.isValidDate === "function" ? "api:ok" : "api:missing";
+    </script>
+  </body>
+</html>

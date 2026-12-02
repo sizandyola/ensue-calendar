@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ensue Calendar — Playground</title>
+    <link rel="stylesheet" href="/demo/demo.css" />
+  </head>
+  <body>
+    <header class="demo-header">
+      <h1>Ensue Calendar</h1>
+      <label>
+        Theme
+        <select id="theme" data-testid="theme-select">
+          <option value="auto">Auto</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </header>
+    <div class="demo-layout">
+      <nav id="nav" aria-label="Components"></nav>
+      <main id="page" tabindex="-1"></main>
+    </div>
+    <script type="module" src="/demo/main.ts"></script>
+  </body>
+</html>

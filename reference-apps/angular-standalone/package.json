@@ -1,0 +1,31 @@
+{
+  "name": "ref-angular-standalone",
+  "private": true,
+  "description": "Reference consumer (standalone + zoneless + OnPush) for @ensue/calendar-angular — PRD §10, TASKS 1.11",
+  "scripts": {
+    "build": "ng build",
+    "start": "ng serve"
+  },
+  "dependencies": {
+    "@angular/common": "~22.3.0",
+    "@angular/compiler": "~22.3.0",
+    "@angular/core": "~22.3.0",
+    "@angular/forms": "~22.3.0",
+    "@angular/platform-browser": "~22.3.0",
+    "@ensue/calendar-angular": "file:../.packs/ensue-calendar-angular.tgz",
+    "@ensue/calendar-core": "file:../.packs/ensue-calendar-core.tgz",
+    "@ensue/calendar-web": "file:../.packs/ensue-calendar-web.tgz",
+    "rxjs": "^7.8.0",
+    "tslib": "^2.6.0"
+  },
+  "devDependencies": {
+    "@angular/build": "~22.3.0",
+    "@angular/cli": "~22.3.0",
+    "@angular/compiler-cli": "~22.3.0",
+    "typescript": "~6.0.0"
+  },
+  "overrides": {
+    "@ensue/calendar-core": "$@ensue/calendar-core",
+    "@ensue/calendar-web": "$@ensue/calendar-web"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "@ensue/calendar-angular",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ensue Calendar - Angular components",
+  "author": "Ensue",
+  "license": "MIT",
+  "homepage": "https://github.com/learnyourbenefits/ensue-calendar#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/learnyourbenefits/ensue-calendar.git",
+    "directory": "packages/angular"
+  },
+  "scripts": {
+    "prebuild": "node scripts/generate-styles.mjs",
+    "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json",
+    "postbuild": "node scripts/postbuild.mjs",
+    "watch": "ng-packagr -p ng-package.json -c tsconfig.lib.json --watch"
+  },
+  "peerDependencies": {
+    "@angular/common": "^20.0.0 || ^21.0.0 || ^22.0.0",
+    "@angular/core": "^20.0.0 || ^21.0.0 || ^22.0.0",
+    "@angular/forms": "^20.0.0 || ^21.0.0 || ^22.0.0"
+  },
+  "dependencies": {
+    "@ensue/calendar-web": "^0.1.0",
+    "tslib": "^2.6.0"
+  },
+  "devDependencies": {
+    "@angular/common": "~22.3.0",
+    "@angular/compiler": "~22.3.0",
+    "@angular/compiler-cli": "~22.3.0",
+    "@angular/core": "~22.3.0",
+    "@angular/forms": "~22.3.0",
+    "@angular/platform-browser": "~22.3.0",
+    "ng-packagr": "~22.3.0",
+    "rxjs": "^7.8.0"
+  },
+  "publishConfig": {
+    "access": "restricted",
+    "registry": "https://pkgs.dev.azure.com/ensue/ee3f195b-1251-496f-be6d-ee7d048119fa/_packaging/ensue-packages/npm/registry/"
+  },
+  "keywords": [
+    "calendar",
+    "datepicker",
+    "scheduler",
+    "angular"
+  ]
+}
