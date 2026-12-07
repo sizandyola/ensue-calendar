@@ -13,6 +13,7 @@ Licence-free, themable date/time pickers and an event scheduler, written once in
 > [date range](docs/components/date-range-picker.md), [time and date-time](docs/components/time-picker.md) pickers and the
 > [scheduler](docs/components/scheduler.md). Next: Phase 7 hardening and release.
 > Plan: [PRD.md](PRD.md) · Progress: [TASKS.md](TASKS.md) · First adopter: [ADOPTION-scout-web.md](ADOPTION-scout-web.md)
+> · **Adding it to an Angular app: [docs/INTEGRATION.md](docs/INTEGRATION.md)**
 
 ## Performance (PRD PF-2)
 Scheduler with 500 events, only the visible range rendered: **Month ≈ 45 ms, Week ≈ 97 ms** to render in headless

@@ -3,6 +3,7 @@
 > App-specific companion to the package [PRD](PRD.md) and [TASKS](TASKS.md) (v0.4). The packages must not depend on anything here.
 > Written 2026-11-30 against `task/version-upgrade` (Angular 22.3, Syncfusion EJ2 20.4). Updated for the Svelte-core + Angular-wrapper architecture (v0.3).
 > scout-web consumes **`@ensue/calendar-angular`** only; it pulls in `@ensue/calendar-web` and `@ensue/calendar-core` transitively.
+> **How-to (install from tarballs, setup, theming, translations, per-screen code, cheat sheet): [docs/INTEGRATION.md](docs/INTEGRATION.md).**
 
 ## Why
 - No Syncfusion licence → fixed trial banner hides the header/logout on every page with a picker or the scheduler ([KnownBugs T8](../../KnownBugs.md)), a release blocker.
