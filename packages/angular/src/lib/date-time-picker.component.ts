@@ -29,6 +29,7 @@ import {
   type CalendarTheme,
   type CloseDetail,
   type DateValidity,
+  toDateValue,
 } from "@ensue/calendar-web";
 import { injectCalendarBridge } from "./bridge";
 
@@ -180,8 +181,10 @@ export class EnsueDateTimePickerComponent implements ControlValueAccessor, Valid
   }
 
   // ── ControlValueAccessor ────────────────────────────────────────────────────
-  writeValue(value: Date | null | undefined): void {
-    this.value.set(value instanceof Date && !Number.isNaN(value.getTime()) ? value : null);
+  // Accepts Date, ISO string or epoch ms (e.g. a model straight from an API). Display only: the form value is not
+  // rewritten until the user picks a date.
+  writeValue(value: Date | string | number | null | undefined): void {
+    this.value.set(toDateValue(value));
   }
 
   registerOnChange(fn: (value: Date | null) => void): void {

@@ -7,6 +7,7 @@ import {
   getWeekdayNames,
   parseDate,
   parseISODate,
+  toDateValue,
   toISODateString,
   toISOLocalString,
 } from "../../src/lib/format";
@@ -176,5 +177,35 @@ describe("parseDate AM/PM leniency", () => {
     expect(parseDate("03/06/2026 09:00 p. m.", "MM/dd/yyyy hh:mm a", { locale: "es-ES" })).toEqual(
       new Date(2026, 2, 6, 21, 0),
     );
+  });
+});
+
+describe("toDateValue (writeValue coercion)", () => {
+  it("passes valid Dates through and rejects invalid ones", () => {
+    const d = new Date(2026, 4, 1);
+    expect(toDateValue(d)).toBe(d);
+    expect(toDateValue(new Date(Number.NaN))).toBeNull();
+  });
+
+  it("reads zone-less ISO strings as local time, zoned ones as instants", () => {
+    expect(toDateValue("2026-05-01")).toEqual(new Date(2026, 4, 1));
+    expect(toDateValue("2026-05-01T08:30:00")).toEqual(new Date(2026, 4, 1, 8, 30));
+    expect(toDateValue("2026-05-01T00:00:00Z")?.getTime()).toBe(Date.UTC(2026, 4, 1));
+  });
+
+  it("accepts .NET 7-digit fractions", () => {
+    expect(toDateValue("2026-05-01T08:30:00.1234567")).toEqual(new Date(2026, 4, 1, 8, 30, 0, 123));
+    expect(toDateValue("2026-05-01T00:00:00.0000000Z")?.getTime()).toBe(Date.UTC(2026, 4, 1));
+  });
+
+  it("accepts epoch milliseconds", () => {
+    expect(toDateValue(Date.UTC(2026, 4, 1))?.getTime()).toBe(Date.UTC(2026, 4, 1));
+    expect(toDateValue(Number.NaN)).toBeNull();
+  });
+
+  it("returns null for empty, non-ISO and other values", () => {
+    for (const v of [null, undefined, "", "   ", "05/01/2026", "not a date", "2026-13-45", {}, true]) {
+      expect(toDateValue(v)).toBeNull();
+    }
   });
 });
