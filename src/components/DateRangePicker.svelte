@@ -3,19 +3,34 @@
    * <ensue-date-range-picker> (PRD RP-1 – RP-10). Field + popup with an optional preset list and a two-month
    * custom range (hover/keyboard preview, Apply/Cancel). Presets are evaluated when chosen and keep exact times;
    * custom ranges cover whole days. Form-associated: submits `start/end` as a local ISO interval.
+   * The custom panel has a header (start → end, inclusive day count, live while hovering) and month titles that
+   * drill up to a year and a decade grid, like the date picker.
    */
   import { tick } from "svelte";
   import Popup from "./ui/Popup.svelte";
   import CalendarGrid from "./ui/CalendarGrid.svelte";
+  import PeriodGrid from "./ui/PeriodGrid.svelte";
+  import Icon from "./ui/Icon.svelte";
   import PickerField from "./ui/PickerField.svelte";
   import { resolveConfig } from "./config.svelte";
   import type { ElementContext } from "../elements/base";
   import type { CalendarTheme, DateRange, RangePreset } from "../types";
   import type { CalendarConfigInput } from "../lib/config";
   import { formatLabel } from "../lib/config/labels";
-  import { addMonths, clampDate, diffInCalendarDays, endOfDay, startOfDay, startOfMonth } from "../lib/date/math";
+  import {
+    addMonths,
+    addYears,
+    clampDate,
+    diffInCalendarDays,
+    endOfDay,
+    isSameMonth,
+    startOfDay,
+    startOfMonth,
+  } from "../lib/date/math";
   import { atMinutes, minutesOfDay, MINUTES_PER_DAY } from "../lib/time";
   import { formatDate } from "../lib/format/pattern";
+  import { formatIntl } from "../lib/format/intl";
+  import type { PeriodView } from "../lib/calendar/period-grid";
   import {
     formatRange,
     sameRange,
@@ -80,6 +95,14 @@
   let draftEnd: Date | null = $state(null);
   let preview: Date | null = $state(null);
   let touched = $state(false);
+  /**
+   * Month titles drill up to two linked year grids (Y, Y + 1), their titles to two linked decade grids, like the
+   * two months. `navFocused` drives the left grid; a picked month / year stays on the side it was picked on.
+   */
+  let navView = $state<"month" | PeriodView>("month");
+  let navFocused = $state(new Date());
+  const navOffset = $derived(navView === "multi-year" ? 10 : 1);
+  const navRight = $derived(addYears(navFocused, navOffset));
   /** RP-8: minutes after midnight for the custom start / end; END_OF_DAY = through 23:59:59.999. */
   const END_OF_DAY = -1;
   let startMinutes = $state(0);
@@ -165,6 +188,7 @@
         ? END_OF_DAY
         : snap(minutesOfDay(props.value.end));
     preview = null;
+    navView = "month";
     const anchor = draftStart ?? clampDate(startOfDay(new Date()), props.min, props.max);
     focused = anchor;
     // Show the end month on the right when the range spans months, else the start month on the left.
@@ -197,6 +221,46 @@
     startCustom();
     await tick();
     initialFocusTarget()?.focus();
+  }
+
+  type Side = "left" | "right";
+  /** Focus the roving tab stop of the left or right grid. */
+  async function focusSide(side: Side) {
+    await tick();
+    const stops = body?.querySelectorAll<HTMLElement>(
+      'button[tabindex="0"][data-period], button[tabindex="0"][data-date]',
+    );
+    (stops?.[side === "left" ? 0 : 1] ?? stops?.[0])?.focus();
+  }
+
+  function drillUp(side: Side) {
+    const month = side === "left" ? leftMonth : rightMonth;
+    const base = focused && isSameMonth(focused, month) ? focused : month;
+    // The clicked month's year shows on the clicked side.
+    navFocused = side === "left" ? base : addYears(base, -1);
+    navView = "year";
+    void focusSide(side);
+  }
+
+  function drillUpToDecade(side: Side) {
+    navView = "multi-year";
+    void focusSide(side);
+  }
+
+  function pickPeriod(date: Date, side: Side) {
+    if (navView === "multi-year") {
+      // year picked → year view with that year on the side it was picked on (month kept)
+      const y = side === "left" ? date.getFullYear() : date.getFullYear() - 1;
+      navFocused = new Date(y, navFocused.getMonth(), 1);
+      navView = "year";
+    } else {
+      // month picked → two-month view with that month on the side it was picked on
+      const month = new Date(date.getFullYear(), date.getMonth(), 1);
+      leftMonth = side === "left" ? month : addMonths(month, -1);
+      focused = month;
+      navView = "month";
+    }
+    void focusSide(side);
   }
 
   function choosePreset(preset: RangePreset) {
@@ -266,6 +330,12 @@
   const invalid = $derived(touched && !validity.valid);
   const placeholder = $derived(props.placeholder ?? formatLabel(labels.selectRange));
   const canApply = $derived(!!draftStart && !!draftEnd);
+  /** Header end: the chosen end, else the hovered day while choosing it. */
+  const headerEnd = $derived(
+    draftEnd ?? (draftStart && preview && diffInCalendarDays(preview, draftStart) >= 0 ? preview : null),
+  );
+  const headerDays = $derived(draftStart && headerEnd ? diffInCalendarDays(headerEnd, draftStart) + 1 : null);
+  const headerDate = (d: Date) => formatIntl(d, { month: "short", day: "numeric", year: "numeric" }, config.locale);
   const selectionText = $derived(
     draftStart
       ? `${formatDate(draftStart, pattern, config.locale)}${formatLabel(labels.rangeSeparator)}${draftEnd ? formatDate(draftEnd, pattern, config.locale) : "…"}`
@@ -341,34 +411,73 @@
       {/if}
       {#if view === "custom" || !presets.length}
         <div class="ec-range-custom">
-          <div class="ec-range-months">
-            <CalendarGrid
-              {config}
-              bind:month={leftMonth}
-              bind:focusedDate={focused}
-              bind:preview
-              rangeStart={draftStart}
-              rangeEnd={draftEnd}
-              min={props.min}
-              max={props.max}
-              dateFilter={props.dateFilter}
-              showNext={false}
-              onselect={pickDay}
-            />
-            <CalendarGrid
-              {config}
-              bind:month={() => rightMonth, (m) => (leftMonth = addMonths(m, -1))}
-              bind:focusedDate={focused}
-              bind:preview
-              rangeStart={draftStart}
-              rangeEnd={draftEnd}
-              min={props.min}
-              max={props.max}
-              dateFilter={props.dateFilter}
-              showPrev={false}
-              onselect={pickDay}
-            />
+          <div class="ec-range-header">
+            <span class="ec-range-header-date ec-range-header-start" class:ec-range-header-empty={!draftStart}>
+              {draftStart ? headerDate(draftStart) : formatLabel(labels.startDate)}
+            </span>
+            <span class="ec-range-header-arrow"><Icon name="arrow-right" /></span>
+            <span class="ec-range-header-date ec-range-header-end" class:ec-range-header-empty={!headerEnd}>
+              {headerEnd ? headerDate(headerEnd) : formatLabel(labels.endDate)}
+            </span>
+            <span class="ec-range-header-days">
+              {headerDays ? formatLabel(labels.rangeDays, { n: headerDays }, config.locale) : "\u00a0"}
+            </span>
           </div>
+          {#if navView !== "month"}
+            <div class="ec-range-months ec-range-periods">
+              <PeriodGrid
+                view={navView}
+                {config}
+                bind:focusedDate={navFocused}
+                selected={draftStart}
+                min={props.min}
+                max={props.max}
+                onselect={(d) => pickPeriod(d, "left")}
+                ontitleclick={navView === "year" ? () => drillUpToDecade("left") : undefined}
+              />
+              <PeriodGrid
+                view={navView}
+                {config}
+                bind:focusedDate={() => navRight, (d) => (navFocused = addYears(d, -navOffset))}
+                selected={draftStart}
+                min={props.min}
+                max={props.max}
+                onselect={(d) => pickPeriod(d, "right")}
+                ontitleclick={navView === "year" ? () => drillUpToDecade("right") : undefined}
+              />
+            </div>
+          {:else}
+            <div class="ec-range-months">
+              <CalendarGrid
+                {config}
+                bind:month={leftMonth}
+                bind:focusedDate={focused}
+                bind:preview
+                rangeStart={draftStart}
+                rangeEnd={draftEnd}
+                min={props.min}
+                max={props.max}
+                dateFilter={props.dateFilter}
+                showNext={false}
+                onselect={pickDay}
+                ontitleclick={() => drillUp("left")}
+              />
+              <CalendarGrid
+                {config}
+                bind:month={() => rightMonth, (m) => (leftMonth = addMonths(m, -1))}
+                bind:focusedDate={focused}
+                bind:preview
+                rangeStart={draftStart}
+                rangeEnd={draftEnd}
+                min={props.min}
+                max={props.max}
+                dateFilter={props.dateFilter}
+                showPrev={false}
+                onselect={pickDay}
+                ontitleclick={() => drillUp("right")}
+              />
+            </div>
+          {/if}
           {#if props.withTime}
             <div class="ec-range-times">
               <label>
@@ -387,7 +496,7 @@
             </div>
           {/if}
           <div class="ec-popup-footer ec-range-footer">
-            <span class="ec-range-selection" aria-live="polite">{selectionText}</span>
+            <span class="ec-range-selection ec-visually-hidden" aria-live="polite">{selectionText}</span>
             <button type="button" class="ec-button" onclick={() => closePicker("api")}>
               {formatLabel(labels.cancel)}
             </button>
@@ -479,8 +588,38 @@
     outline: none;
     box-shadow: var(--ec-focus-ring);
   }
-  .ec-range-selection {
-    flex: 1;
+  .ec-range-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    column-gap: var(--ec-space-3);
+    padding: var(--ec-space-2) var(--ec-space-3) var(--ec-space-3);
+    border-bottom: 1px solid var(--ec-color-border);
+    text-align: center;
+  }
+  .ec-range-header-date {
+    font-size: var(--ec-font-size-large);
+    font-variant-numeric: tabular-nums;
+  }
+  .ec-range-header-empty {
     color: var(--ec-color-text-muted);
+  }
+  .ec-range-header-arrow {
+    display: inline-flex;
+    color: var(--ec-color-text-muted);
+    font-size: var(--ec-font-size-large);
+  }
+  .ec-range-header-days {
+    grid-column: 1 / -1;
+    color: var(--ec-color-text-muted);
+    font-size: var(--ec-font-size-small);
+  }
+  /* Year / decade grids take the place of the two months; keep the height so the popup does not jump. */
+  .ec-range-periods {
+    align-items: flex-start;
+    min-height: calc(var(--ec-cell-size) * 7.6);
+  }
+  .ec-range-footer {
+    position: relative;
   }
 </style>

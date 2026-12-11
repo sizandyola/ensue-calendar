@@ -42,6 +42,10 @@ export interface CalendarLabels {
   startTime: Label;
   endTime: Label;
   endOfDay: Label;
+  // range picker header
+  startDate: Label;
+  endDate: Label;
+  rangeDays: Label;
   // field placeholders
   selectDate: Label;
   selectRange: Label;
@@ -121,6 +125,9 @@ export const DEFAULT_LABELS: CalendarLabels = {
   startTime: "Start time",
   endTime: "End time",
   endOfDay: "End of day",
+  startDate: "Start date",
+  endDate: "End date",
+  rangeDays: { one: "{n} day", other: "{n} days" },
   selectDate: "Select a date",
   selectRange: "Select a date range",
   selectTime: "Select a time",
