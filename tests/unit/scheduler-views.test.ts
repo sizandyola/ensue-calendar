@@ -120,6 +120,54 @@ describe("<ensue-scheduler> shell and toolbar (SC-1, SC-2, SC-12)", () => {
     expect(el.querySelector(".ec-popup")).toBeNull();
   });
 
+  it("navigator drills up to year and decade from its title, and back down on pick", async () => {
+    const el = await create();
+    await fireEvent.click(el.querySelector(".ec-toolbar-title")!);
+    await settle();
+    const popup = () => el.querySelector(".ec-popup")!;
+    const gridTitle = () => popup().querySelector<HTMLElement>(".ec-calendar-title")!;
+
+    // month → year
+    expect(gridTitle().tagName).toBe("BUTTON");
+    await fireEvent.click(gridTitle());
+    await settle();
+    expect(gridTitle()).toHaveTextContent("2026");
+    expect(popup().querySelector('button[data-period="2026-03"]')).not.toBeNull();
+
+    // year → decade
+    await fireEvent.click(gridTitle());
+    await settle();
+    expect(gridTitle()).toHaveTextContent("2020 – 2029");
+
+    // pick 2028 → year view of 2028, pick July → July 2028 month grid
+    await fireEvent.click(popup().querySelector('button[data-period="2028"]')!);
+    await settle();
+    expect(gridTitle()).toHaveTextContent("2028");
+    await fireEvent.click(popup().querySelector('button[data-period="2028-07"]')!);
+    await settle();
+    expect(popup().querySelector("[role=grid]")).toHaveAccessibleName("July 2028");
+
+    // picking a day navigates the scheduler and closes the navigator
+    await fireEvent.click(popup().querySelector('button[data-date="2028-07-12"]')!);
+    await settle();
+    expect(title(el)).toBe("Jul 9 – 15, 2028");
+    expect(el.querySelector(".ec-popup")).toBeNull();
+  });
+
+  it("navigator reopens on the month view of the current date", async () => {
+    const el = await create();
+    const toggle = el.querySelector<HTMLElement>(".ec-toolbar-title")!;
+    await fireEvent.click(toggle);
+    await settle();
+    await fireEvent.click(el.querySelector<HTMLElement>(".ec-popup .ec-calendar-title")!);
+    await settle();
+    await fireEvent.click(toggle); // close while in the year view
+    await settle();
+    await fireEvent.click(toggle);
+    await settle();
+    expect(el.querySelector(".ec-popup [role=grid]")).toHaveAccessibleName("March 2026");
+  });
+
   it("emits the initial visible range for lazy loading (SC-10)", async () => {
     const onRange = vi.fn();
     document.body.innerHTML = "";
