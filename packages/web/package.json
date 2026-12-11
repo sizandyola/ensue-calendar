@@ -20,6 +20,11 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
+    "./api": {
+      "types": "./dist/api.d.ts",
+      "import": "./dist/api.js",
+      "require": "./dist/api.cjs"
+    },
     "./presets": {
       "types": "./dist/presets.d.ts",
       "import": "./dist/presets.js",
@@ -33,7 +38,11 @@
   ],
   "sideEffects": [
     "./dist/index.js",
-    "./dist/index.cjs"
+    "./dist/index.cjs",
+    "./dist/api.js",
+    "./dist/api.cjs",
+    "./dist/api-*.js",
+    "./dist/api-*.cjs"
   ],
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json && node scripts/strip-css-dts.mjs",

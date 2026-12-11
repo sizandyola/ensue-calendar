@@ -30,7 +30,7 @@ import {
   type CloseDetail,
   type TimeValidity,
   toDateValue,
-} from "@ensue/calendar-web";
+} from "@ensue/calendar-web/api";
 import { injectCalendarBridge } from "./bridge";
 
 /**

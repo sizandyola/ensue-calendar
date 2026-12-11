@@ -9,7 +9,7 @@ import {
   type EnvironmentProviders,
   type Signal,
 } from "@angular/core";
-import { setCalendarDefaults, type CalendarConfigInput } from "@ensue/calendar-web";
+import { setCalendarDefaults, type CalendarConfigInput } from "@ensue/calendar-web/api";
 import { injectEnsueCalendarStyles } from "./style-injector";
 
 export type EnsueCalendarLabels = NonNullable<CalendarConfigInput["labels"]>;
