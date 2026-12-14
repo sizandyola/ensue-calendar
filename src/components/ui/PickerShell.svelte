@@ -4,6 +4,14 @@
     /** Set the value from the popup (normalised by the picker); fires `input` + `change` when it changed. */
     commit: (value: Date | null) => void;
     close: (reason?: CloseReason) => void;
+    /** Popup mode chosen by the toggle that opened it (`modes[i].id`), or `"default"` with a single toggle. */
+    readonly mode: string;
+  }
+  /** One popup toggle of a picker with several (e.g. date + time in the date-time picker, TP-3). */
+  export interface PickerMode {
+    id: string;
+    icon: import("./icons").IconName;
+    label: string;
   }
 </script>
 
@@ -42,6 +50,7 @@
     report,
     serialize,
     equals,
+    modes,
     onopen,
     initialFocus,
     popup,
@@ -69,8 +78,10 @@
     serialize: (value: Date) => string;
     /** Same value for the purpose of change events (e.g. same day for the date picker). */
     equals: (a: Date, b: Date) => boolean;
-    /** Prepare popup state before it opens. */
-    onopen: () => void;
+    /** Several toggles, each opening the popup in its own mode; the first is the default (field click, Alt+↓). */
+    modes?: PickerMode[];
+    /** Prepare popup state before it opens (or switches to another mode). */
+    onopen: (mode: string) => void;
     initialFocus: () => HTMLElement | null | undefined;
     popup: Snippet<[PickerApi]>;
   } = $props();
@@ -79,6 +90,15 @@
   let input: HTMLInputElement | undefined = $state();
   let field: HTMLDivElement | undefined = $state();
   let open = $state(false);
+  let mode = $state("default");
+  const toggles = $derived(
+    (modes ?? [{ id: "default", icon: toggleIcon, label: toggleLabel }]).map((m) => ({
+      icon: m.icon,
+      label: m.label,
+      active: open && mode === m.id,
+      onclick: () => toggle(m.id),
+    })),
+  );
   let draft: string | null = $state(null);
   let parseError = $state(false);
   let touched = $state(false);
@@ -119,11 +139,23 @@
     ctx.emit("change", { value: next });
   }
 
-  export function openPicker() {
+  export function openPicker(next: string = modes?.[0]?.id ?? "default") {
     if (disabled || open) return;
-    onopen();
+    mode = next;
+    onopen(next);
     open = true;
     ctx.emit("open");
+  }
+
+  /** A toggle closes its own popup, or switches an open popup to its mode. */
+  function toggle(id: string) {
+    if (!open) openPicker(id);
+    else if (mode === id) closePicker("api");
+    else {
+      mode = id;
+      onopen(id);
+      queueMicrotask(() => initialFocus()?.focus());
+    }
   }
 
   export function closePicker(reason: CloseReason = "api") {
@@ -183,7 +215,13 @@
     input?.focus();
   }
 
-  const api: PickerApi = { commit, close: closePicker };
+  const api: PickerApi = {
+    commit,
+    close: closePicker,
+    get mode() {
+      return mode;
+    },
+  };
 </script>
 
 <PickerField
@@ -201,10 +239,8 @@
   {inputId}
   clearable={clearable && !!value && !disabled}
   {clearLabel}
-  {toggleLabel}
-  {toggleIcon}
+  {toggles}
   onclear={clear}
-  ontoggle={() => (open ? closePicker("api") : openPicker())}
   oninput={(text) => (draft = text)}
   onblur={() => {
     commitTyped();

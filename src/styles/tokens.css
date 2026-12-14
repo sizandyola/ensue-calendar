@@ -133,9 +133,13 @@
   border: 0;
 }
 
+/* fill/stroke in CSS, not only as SVG attributes: hosts often set `svg { fill: currentColor }`, which beats the
+   attributes and fills the outline icons (TH-3). */
 .ec-icon {
   display: inline-block;
   flex: none;
+  fill: none;
+  stroke: currentColor;
   width: 1em;
   height: 1em;
   vertical-align: -0.125em;
@@ -222,6 +226,9 @@
 .ec-field-clear {
   flex: none;
   color: var(--ec-color-text-muted);
+}
+.ec-field-toggle-active {
+  color: var(--ec-color-accent);
 }
 .ec-field-disabled {
   background: var(--ec-color-surface-sunken);

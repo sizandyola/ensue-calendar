@@ -90,7 +90,12 @@ describe("quick popups (SC-7) and events (SC-10)", () => {
     expect(onClick.mock.calls[0][0].detail.event.id).toBe(1);
     expect(popup(el)).toHaveAccessibleName("Event details");
     expect(popup(el)).toHaveTextContent("Standup");
-    expect(popup(el)).toHaveTextContent("9:00 AM – 9:30 AM");
+    expect(popup(el)).toHaveTextContent("3/11/2026 9:00 AM – 9:30 AM"); // date shown for same-day events
+    expect(popup(el)).toHaveClass("ec-quick-popup-event"); // full-bleed header
+    expect(q(popup(el), ".ec-quick-event-header")).toHaveTextContent("Standup");
+    expect(
+      [...q(popup(el), ".ec-quick-event-actions").querySelectorAll("button")].map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Edit", "Delete", "Close"]);
     expect(popup(el)).toHaveTextContent("Room 1");
     expect(popup(el)).toHaveTextContent("Daily");
     await fireEvent.click(button(popup(el), "Close"));

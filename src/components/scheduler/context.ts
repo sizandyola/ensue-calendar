@@ -80,6 +80,16 @@ export function eventTimeText(event: CalendarEvent, config: ResolvedCalendarConf
   return `${dt(event.start)} – ${dt(event.end)}`;
 }
 
+/**
+ * Event popup / tooltip text: like `eventTimeText`, but a same-day timed event also shows its date
+ * ("12/14/2026 1:00 AM – 6:30 AM"), as the Syncfusion quick popup did.
+ */
+export function eventDetailTimeText(event: CalendarEvent, config: ResolvedCalendarConfig): string {
+  const text = eventTimeText(event, config);
+  if (event.allDay || !isSameDay(event.start, event.end)) return text;
+  return `${formatDate(event.start, config.dateFormat, config.locale)} ${text}`;
+}
+
 /** "HH:mm" or Date → minutes after midnight. */
 export function toMinutes(value: unknown, fallback: number): number {
   if (value instanceof Date) return value.getHours() * 60 + value.getMinutes();

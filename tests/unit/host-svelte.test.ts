@@ -15,9 +15,7 @@ it("scheduler demo pages: CRUD and scout-web parity inside a host Svelte app", a
   await fireEvent.click(sch.querySelector('[data-event-id="1"]')!);
   flushSync();
   await tick();
-  await fireEvent.click(
-    [...sch.querySelectorAll(".ec-quick-popup button")].find((b) => b.textContent!.includes("Delete"))!,
-  );
+  await fireEvent.click(sch.querySelector('.ec-quick-popup button[aria-label="Delete"]')!);
   flushSync();
   await tick();
   await fireEvent.click(sch.querySelector(".ec-confirm-delete")!);

@@ -95,3 +95,21 @@ describe("Icon", () => {
     expect(getByRole("img", { name: "Close" })).toBeInTheDocument();
   });
 });
+
+// TH-3: host CSS must not change the components. Checked on the source, as jsdom does no layout.
+describe("host-proof layout rules", () => {
+  const source = (path: string) =>
+    readFileSync(resolve(import.meta.dirname, "../..", path), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+  it("icons set fill/stroke in CSS, so a host `svg { fill: currentColor }` cannot fill them", () => {
+    const icon = /\.ec-icon \{([^}]*)\}/.exec(source("src/styles/tokens.css"))![1];
+    expect(icon).toMatch(/fill:\s*none/);
+    expect(icon).toMatch(/stroke:\s*currentColor/);
+  });
+
+  it("lines of a timed event do not shrink, so a 30-minute event shows its title instead of squashing it", () => {
+    expect(source("src/components/scheduler/TimeGridView.svelte")).toMatch(
+      /\.ec-timed-event > :global\(\*\) \{\s*flex-shrink:\s*0;/,
+    );
+  });
+});

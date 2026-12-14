@@ -4,8 +4,11 @@ Two fields that share the same behaviour as the date picker (popup, optional typ
 
 - **`<ensue-time-picker>`** — a list of times every `step` minutes. Picking a time keeps the **date part** of the
   current value (or today). `min`/`max` compare the **time of day**. Requirements: PRD TP-1, TP-2, TP-4.
-- **`<ensue-date-time-picker>`** — a calendar and a time list in one popup: pick a day (focus moves to the time
-  list), then a time to commit and close. `min`/`max` are **exact instants**. Requirements: PRD TP-3, TP-4.
+- **`<ensue-date-time-picker>`** — two toggles in the field, like the Syncfusion DateTimePicker: the **calendar**
+  button (and a click on the field, Alt+↓, `open()`) opens a calendar with month → year → decade drill-up and
+  **Today**; a picked day keeps the time of day. The **clock** button opens the time list of the value's day. Each
+  pick commits and closes; the other toggle switches an open popup. `min`/`max` are **exact instants**.
+  Requirements: PRD TP-3, TP-4.
 
 | Package | Time | Date-time |
 |---|---|---|

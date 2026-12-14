@@ -87,27 +87,33 @@ describe("<ensue-date-range-picker> value and attributes (RP-1)", () => {
 });
 
 describe("<ensue-date-range-picker> custom range (RP-2, RP-10)", () => {
-  it("shows two consecutive months; navigation keeps them linked", async () => {
+  it("shows the start month and the next one; each side has its own arrows (from | to)", async () => {
     const el = await create(`value="2026-03-10/2026-03-12"`);
     el.open();
     await settle();
     expect(grids(el)[0]).toHaveAccessibleName("March 2026");
     expect(grids(el)[1]).toHaveAccessibleName("April 2026");
-    const next = [...el.querySelectorAll<HTMLButtonElement>("button")].find(
-      (b) => b.getAttribute("aria-label") === "Next month",
-    )!;
-    const prev = [...el.querySelectorAll<HTMLButtonElement>("button")].find(
-      (b) => b.getAttribute("aria-label") === "Previous month",
-    )!;
-    expect(el.querySelectorAll('button[aria-label="Next month"]')).toHaveLength(1);
-    await fireEvent.click(next);
+    const arrow = (side: number, label: string) =>
+      el
+        .querySelectorAll<HTMLElement>(".ec-range-side")
+        [side].querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+    expect(el.querySelectorAll('button[aria-label="Next month"]')).toHaveLength(2);
+    await fireEvent.click(arrow(1, "Next month"));
     await settle();
-    expect(grids(el)[0]).toHaveAccessibleName("April 2026");
+    expect(grids(el)[0]).toHaveAccessibleName("March 2026");
     expect(grids(el)[1]).toHaveAccessibleName("May 2026");
-    await fireEvent.click(prev);
-    await fireEvent.click(prev);
+    await fireEvent.click(arrow(0, "Previous month"));
     await settle();
-    expect(grids(el)[1]).toHaveAccessibleName("March 2026");
+    expect(grids(el)[0]).toHaveAccessibleName("February 2026");
+    expect(grids(el)[1]).toHaveAccessibleName("May 2026");
+  });
+
+  it("a range across months shows its start month left and its end month right", async () => {
+    const el = await create(`value="2026-03-10/2026-06-02"`);
+    el.open();
+    await settle();
+    expect(grids(el)[0]).toHaveAccessibleName("March 2026");
+    expect(grids(el)[1]).toHaveAccessibleName("June 2026");
   });
 
   it("click start, hover preview across both months, click end, Apply commits whole days", async () => {
@@ -230,27 +236,28 @@ describe("<ensue-date-range-picker> header and year/decade navigation", () => {
   const cell = (el: Picker, side: 0 | 1, key: string) =>
     grids(el)[side].querySelector<HTMLButtonElement>(`button[data-period="${key}"]`)!;
 
-  it("month titles drill up to two linked year grids, then two linked decades (like the months)", async () => {
+  it("each month title drills up its own side only, to a year then a decade grid", async () => {
     const el = await create(`value="2026-03-10/2026-03-12"`);
     el.open();
     await settle();
     expect(gridTitle(el).tagName).toBe("BUTTON");
     await fireEvent.click(gridTitle(el));
     await settle();
-    expect(grids(el)).toHaveLength(2);
-    expect(titles(el)).toEqual(["2026", "2027"]);
-    await fireEvent.click(gridTitle(el, 1)); // either title goes up a level
+    expect(titles(el)).toEqual(["2026", "April 2026"]);
+    await fireEvent.click(gridTitle(el));
     await settle();
-    expect(titles(el)).toEqual(["2020 – 2029", "2030 – 2039"]);
-    // arrows move both grids together
+    expect(titles(el)).toEqual(["2020 – 2029", "April 2026"]);
+    await fireEvent.click(gridTitle(el, 1)); // the right side drills up on its own
+    await settle();
+    expect(titles(el)).toEqual(["2020 – 2029", "2026"]);
     await fireEvent.click(
-      grids(el)[1].closest(".ec-period")!.querySelector<HTMLButtonElement>('button[aria-label="Next decade"]')!,
+      el.querySelectorAll(".ec-range-side")[0].querySelector<HTMLButtonElement>('button[aria-label="Next decade"]')!,
     );
     await settle();
-    expect(titles(el)).toEqual(["2030 – 2039", "2040 – 2049"]);
+    expect(titles(el)).toEqual(["2030 – 2039", "2026"]);
   });
 
-  it("a picked year / month stays on the side it was picked on; the draft range is kept", async () => {
+  it("picking a year, then a month, sets that side only; the draft range is kept", async () => {
     const el = await create(`value="2026-03-10/2026-03-12"`);
     el.open();
     await settle();
@@ -258,28 +265,26 @@ describe("<ensue-date-range-picker> header and year/decade navigation", () => {
     await settle();
     await fireEvent.click(gridTitle(el));
     await settle();
-    // decade view: 2034 picked on the right → years 2033 | 2034
-    await fireEvent.click(cell(el, 1, "2034"));
+    await fireEvent.click(cell(el, 0, "2028"));
     await settle();
-    expect(titles(el)).toEqual(["2033", "2034"]);
-    // July 2033 picked on the left → July | August 2033
-    await fireEvent.click(cell(el, 0, "2033-07"));
+    expect(titles(el)).toEqual(["2028", "April 2026"]);
+    await fireEvent.click(cell(el, 0, "2028-07"));
     await settle();
-    expect(grids(el)[0]).toHaveAccessibleName("July 2033");
-    expect(grids(el)[1]).toHaveAccessibleName("August 2033");
+    expect(grids(el)[0]).toHaveAccessibleName("July 2028");
+    expect(grids(el)[1]).toHaveAccessibleName("April 2026");
     expect(headerText(el, "start")).toBe("Mar 10, 2026");
   });
 
-  it("the right month title keeps its year on the right; a month picked there stays right", async () => {
+  it("a month picked on the right side stays right; the left keeps its month", async () => {
     const el = await create(`value="2026-03-10/2026-03-12"`);
     el.open();
     await settle();
     await fireEvent.click(gridTitle(el, 1)); // April 2026
     await settle();
-    expect(titles(el)).toEqual(["2025", "2026"]);
+    expect(titles(el)).toEqual(["March 2026", "2026"]);
     await fireEvent.click(cell(el, 1, "2026-09"));
     await settle();
-    expect(grids(el)[0]).toHaveAccessibleName("August 2026");
+    expect(grids(el)[0]).toHaveAccessibleName("March 2026");
     expect(grids(el)[1]).toHaveAccessibleName("September 2026");
   });
 
@@ -341,7 +346,7 @@ describe("<ensue-date-range-picker> presets (RP-3 – RP-7)", () => {
     expect(el.value!.end).toEqual(at(2026, 12, 2, 11));
   });
 
-  it("opens on the preset list when the value came from a preset, focusing the active one (RP-5)", async () => {
+  it("shows the calendars beside the presets, focusing the active preset (RP-5)", async () => {
     const el = await create(``, (e) => {
       e.presets = presets();
       e.value = { start: at(2026, 12, 1), end: at(2026, 12, 2) };
@@ -349,8 +354,10 @@ describe("<ensue-date-range-picker> presets (RP-3 – RP-7)", () => {
     });
     el.open();
     await settle();
-    expect(grids(el)).toHaveLength(0);
+    expect(grids(el)).toHaveLength(2);
+    expect(el.querySelector(".ec-range-body > .ec-presets-pane")).not.toBeNull();
     expect(preset(el, "today")).toHaveAttribute("aria-current", "true");
+    expect(preset(el, "custom")).not.toHaveAttribute("aria-current");
     expect(document.activeElement).toBe(preset(el, "today"));
     await press("ArrowDown");
     expect(document.activeElement).toBe(preset(el, "last-7-days"));
@@ -365,8 +372,6 @@ describe("<ensue-date-range-picker> presets (RP-3 – RP-7)", () => {
     expect(document.activeElement).toBe(preset(el, "custom"));
     await fireEvent.click(preset(el, "custom"));
     await settle();
-    expect(grids(el)).toHaveLength(2);
-    expect(preset(el, "custom")).toHaveAttribute("aria-expanded", "true");
     expect(document.activeElement).toBe(day(el, "2026-12-01"));
   });
 
