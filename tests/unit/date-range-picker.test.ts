@@ -183,6 +183,121 @@ describe("<ensue-date-range-picker> custom range (RP-2, RP-10)", () => {
   });
 });
 
+describe("<ensue-date-range-picker> header and year/decade navigation", () => {
+  const header = (el: Picker) => el.querySelector<HTMLElement>(".ec-range-header")!;
+  const headerText = (el: Picker, part: string) =>
+    el
+      .querySelector(`.ec-range-header-${part}`)!
+      .textContent!.trim()
+      .replace(/\u00a0/g, " ");
+  const gridTitle = (el: Picker, i = 0) => el.querySelectorAll<HTMLElement>(".ec-popup .ec-calendar-title")[i];
+
+  it("header shows start → end and the inclusive day count of the current value", async () => {
+    const el = await create(`value="2026-12-04/2026-12-11"`);
+    el.open();
+    await settle();
+    expect(header(el)).not.toBeNull();
+    expect(headerText(el, "start")).toBe("Dec 4, 2026");
+    expect(headerText(el, "end")).toBe("Dec 11, 2026");
+    expect(headerText(el, "days")).toBe("8 days");
+  });
+
+  it("header shows placeholders, then follows the hovered end while choosing it", async () => {
+    const el = await create();
+    el.open();
+    await settle();
+    expect(headerText(el, "start")).toBe("Start date");
+    expect(headerText(el, "end")).toBe("End date");
+    expect(headerText(el, "days")).toBe("");
+    const first = el.querySelector<HTMLButtonElement>("button[data-date]:not([aria-disabled])")!;
+    const key = first.dataset.date!;
+    await fireEvent.click(day(el, key));
+    await settle();
+    expect(headerText(el, "end")).toBe("End date"); // no end yet, no count
+    expect(headerText(el, "days")).toBe("");
+    const [y, m, d] = key.split("-").map(Number);
+    const later = new Date(y, m - 1, d + 2);
+    const laterKey = `${later.getFullYear()}-${String(later.getMonth() + 1).padStart(2, "0")}-${String(later.getDate()).padStart(2, "0")}`;
+    await fireEvent.pointerEnter(day(el, laterKey));
+    await settle();
+    expect(headerText(el, "days")).toBe("3 days");
+    await fireEvent.pointerEnter(day(el, key));
+    await settle();
+    expect(headerText(el, "days")).toBe("1 day");
+  });
+
+  const titles = (el: Picker) => [gridTitle(el, 0), gridTitle(el, 1)].map((t) => t?.textContent?.trim());
+  const cell = (el: Picker, side: 0 | 1, key: string) =>
+    grids(el)[side].querySelector<HTMLButtonElement>(`button[data-period="${key}"]`)!;
+
+  it("month titles drill up to two linked year grids, then two linked decades (like the months)", async () => {
+    const el = await create(`value="2026-03-10/2026-03-12"`);
+    el.open();
+    await settle();
+    expect(gridTitle(el).tagName).toBe("BUTTON");
+    await fireEvent.click(gridTitle(el));
+    await settle();
+    expect(grids(el)).toHaveLength(2);
+    expect(titles(el)).toEqual(["2026", "2027"]);
+    await fireEvent.click(gridTitle(el, 1)); // either title goes up a level
+    await settle();
+    expect(titles(el)).toEqual(["2020 – 2029", "2030 – 2039"]);
+    // arrows move both grids together
+    await fireEvent.click(
+      grids(el)[1].closest(".ec-period")!.querySelector<HTMLButtonElement>('button[aria-label="Next decade"]')!,
+    );
+    await settle();
+    expect(titles(el)).toEqual(["2030 – 2039", "2040 – 2049"]);
+  });
+
+  it("a picked year / month stays on the side it was picked on; the draft range is kept", async () => {
+    const el = await create(`value="2026-03-10/2026-03-12"`);
+    el.open();
+    await settle();
+    await fireEvent.click(gridTitle(el));
+    await settle();
+    await fireEvent.click(gridTitle(el));
+    await settle();
+    // decade view: 2034 picked on the right → years 2033 | 2034
+    await fireEvent.click(cell(el, 1, "2034"));
+    await settle();
+    expect(titles(el)).toEqual(["2033", "2034"]);
+    // July 2033 picked on the left → July | August 2033
+    await fireEvent.click(cell(el, 0, "2033-07"));
+    await settle();
+    expect(grids(el)[0]).toHaveAccessibleName("July 2033");
+    expect(grids(el)[1]).toHaveAccessibleName("August 2033");
+    expect(headerText(el, "start")).toBe("Mar 10, 2026");
+  });
+
+  it("the right month title keeps its year on the right; a month picked there stays right", async () => {
+    const el = await create(`value="2026-03-10/2026-03-12"`);
+    el.open();
+    await settle();
+    await fireEvent.click(gridTitle(el, 1)); // April 2026
+    await settle();
+    expect(titles(el)).toEqual(["2025", "2026"]);
+    await fireEvent.click(cell(el, 1, "2026-09"));
+    await settle();
+    expect(grids(el)[0]).toHaveAccessibleName("August 2026");
+    expect(grids(el)[1]).toHaveAccessibleName("September 2026");
+  });
+
+  it("reopening always starts on the two-month view", async () => {
+    const el = await create(`value="2026-03-10/2026-03-12"`);
+    el.open();
+    await settle();
+    await fireEvent.click(gridTitle(el));
+    await settle();
+    el.close();
+    await settle();
+    el.open();
+    await settle();
+    expect(grids(el)).toHaveLength(2);
+    expect(grids(el)[0]).toHaveAccessibleName("March 2026");
+  });
+});
+
 describe("<ensue-date-range-picker> presets (RP-3 – RP-7)", () => {
   const presets = () => [lastHours(24), today(), lastDays(7)];
 
