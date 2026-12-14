@@ -75,7 +75,9 @@ start (ARIA grid rows contain only gridcells) and extend across the following ce
   If a registering file is not listed, bundlers (incl. the Angular builder) silently drop the elements.
   `npm run check:deps` fails when that happens.
 - **CSS in Angular apps.** The Angular builder does not link CSS imported from library JS, so the Angular package
-  injects `ENSUE_CALENDAR_STYLES` at runtime (`injectEnsueCalendarStyles`), as wysiwyg does.
+  injects `ENSUE_CALENDAR_STYLES` at runtime (`injectEnsueCalendarStyles`), as wysiwyg does. It imports
+  `@ensue/calendar-web/api`, never the root entry: the root imports `style.css` from JS, which Angular's webpack
+  `browser` builder cannot parse. Keep `api.js` and its shared `api-*` chunk in the web `sideEffects`.
 - **Angular dist publishing.** `packages/angular` is `private`; only `packages/angular/dist` is published
   (`npm run publish:angular`).
 - **No `flushSync()` in `connectedCallback`.** Elements may be connected while a host Svelte app (or our own

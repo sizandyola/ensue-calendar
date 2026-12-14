@@ -80,4 +80,5 @@ when.open(); when.close(); when.focus(); when.destroy();
 | Validation errors | `required`, `ensueTimeParse`, `ensueTimeMin`, `ensueTimeMax` | `required`, `ensueDateParse`, `ensueDateMin`, `ensueDateMax`, `ensueDateFilter` |
 
 Both also have `[(value)]`, `opened`, `closed`, `validityChange`, `open()`/`close()`/`focus()`, ControlValueAccessor
-and touched-on-close/blur, like the date picker.
+and touched-on-close/blur, like the date picker. Written form values may also be ISO strings or epoch ms (display
+only, as in the date picker).

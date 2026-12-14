@@ -137,6 +137,8 @@ import { EnsueDatePickerComponent } from "@ensue/calendar-angular"; // standalon
 - Forms: `ControlValueAccessor` + `Validator`. Errors: `required`, `ensueDateParse`,
   `ensueDateMin` `{ min, actual }`, `ensueDateMax` `{ max, actual }`, `ensueDateFilter`.
   The control is marked touched when the popup closes or focus leaves the field; `disable()` disables it.
+  Written values may be a `Date`, an ISO string (incl. .NET 7-digit fractions) or epoch ms, e.g. a model straight
+  from an API. They are only converted for display; the control emits a `Date` once the user picks one.
 - Methods: `open()`, `close()`, `focus()`.
 - App-wide locale, formats and labels: `provideEnsueCalendar({ ... })`.
 
