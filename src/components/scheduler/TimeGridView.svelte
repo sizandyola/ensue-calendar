@@ -623,6 +623,11 @@
     white-space: normal;
     z-index: 1;
   }
+  /* Lines keep their height: a short event shows its title and clips the rest, instead of squashing every line
+     (the title, time and location of a 30-minute event into 22px). */
+  .ec-timed-event > :global(*) {
+    flex-shrink: 0;
+  }
   .ec-draggable {
     touch-action: none;
   }

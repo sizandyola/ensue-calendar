@@ -15,6 +15,7 @@
   import { formatLabel } from "../../lib/config/labels";
   import { resolveConfig } from "../config.svelte";
   import {
+    eventDetailTimeText,
     eventStyle,
     eventTimeText,
     toMinutes,
@@ -357,7 +358,7 @@
 
   const popupFor = (event: CalendarEvent): EventPopupContext => ({
     event,
-    timeText: eventTimeText(event, config),
+    timeText: eventDetailTimeText(event, config),
     readonly: isReadonly(event),
     edit: () => openEditor(event, false),
     delete: () => askDelete(event),
@@ -493,7 +494,7 @@
             date: quick.day.toLocaleDateString(config.locale, { dateStyle: "long" }),
           })
         : formatLabel(config.labels.eventDetails)}
-    class="ec-quick-popup"
+    class="ec-quick-popup {quick?.kind === 'event' ? 'ec-quick-popup-event' : ''}"
     onclose={() => (quick = null)}
   >
     {#if quick?.kind === "cell" && cellPopupContext}
@@ -527,23 +528,43 @@
     {:else if quick?.kind === "event" && eventPopupContext}
       <HookSlot hook={props.eventPopup} context={eventPopupContext}>
         {#snippet fallback(ctx)}
-          <div class="ec-quick ec-quick-event" style={eventStyle(ctx.event, props.categories)}>
-            <h3 class="ec-quick-heading">{ctx.event.title}</h3>
-            <p class="ec-quick-time"><Icon name="clock" /> {ctx.timeText}</p>
-            {#if ctx.event.location}<p class="ec-quick-location"><Icon name="map-pin" /> {ctx.event.location}</p>{/if}
-            {#if ctx.event.description}<p class="ec-quick-description">{ctx.event.description}</p>{/if}
-            <div class="ec-popup-footer">
-              {#if !ctx.readonly}
-                <button type="button" class="ec-button" onclick={ctx.delete}>
-                  <Icon name="trash" />
-                  {formatLabel(config.labels.delete)}
+          <!-- SC-8: coloured header with edit / delete / close and the title, then time, location, description -->
+          <div class="ec-quick-event" style={eventStyle(ctx.event, props.categories)}>
+            <div class="ec-quick-event-header">
+              <div class="ec-quick-event-actions">
+                {#if !ctx.readonly}
+                  <button
+                    type="button"
+                    class="ec-button ec-button-icon"
+                    aria-label={formatLabel(config.labels.edit)}
+                    onclick={ctx.edit}
+                  >
+                    <Icon name="edit" />
+                  </button>
+                  <button
+                    type="button"
+                    class="ec-button ec-button-icon"
+                    aria-label={formatLabel(config.labels.delete)}
+                    onclick={ctx.delete}
+                  >
+                    <Icon name="trash" />
+                  </button>
+                {/if}
+                <button
+                  type="button"
+                  class="ec-button ec-button-icon"
+                  aria-label={formatLabel(config.labels.close)}
+                  onclick={ctx.close}
+                >
+                  <Icon name="close" />
                 </button>
-                <button type="button" class="ec-button" onclick={ctx.edit}>
-                  <Icon name="edit" />
-                  {formatLabel(config.labels.edit)}
-                </button>
-              {/if}
-              <button type="button" class="ec-button" onclick={ctx.close}>{formatLabel(config.labels.close)}</button>
+              </div>
+              <h3 class="ec-quick-heading">{ctx.event.title}</h3>
+            </div>
+            <div class="ec-quick-event-body">
+              <p class="ec-quick-time"><Icon name="calendar" /> {ctx.timeText}</p>
+              {#if ctx.event.location}<p class="ec-quick-location"><Icon name="map-pin" /> {ctx.event.location}</p>{/if}
+              {#if ctx.event.description}<p class="ec-quick-description">{ctx.event.description}</p>{/if}
             </div>
           </div>
         {/snippet}
@@ -655,11 +676,47 @@
     font-size: var(--ec-font-size-large);
     outline: none;
   }
+  /* Event popup: full-bleed coloured header, so the panel drops its padding (templates get the bare panel too). */
+  :global(.ec-popup-panel.ec-quick-popup.ec-quick-popup-event) {
+    padding: 0;
+    overflow: hidden;
+  }
+  .ec-quick-event {
+    width: 360px;
+    max-width: 100%;
+  }
+  .ec-quick-event-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ec-space-1);
+    padding: var(--ec-space-2) var(--ec-space-2) var(--ec-space-4) var(--ec-space-4);
+    background: var(--ec-event-color, var(--ec-color-accent));
+    color: var(--ec-event-text, var(--ec-color-on-accent));
+  }
+  .ec-quick-event-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--ec-space-1);
+  }
+  .ec-quick-event-actions .ec-button {
+    border-color: transparent;
+    background: transparent;
+    color: inherit;
+  }
+  .ec-quick-event-actions .ec-button:hover {
+    background: rgb(255 255 255 / 0.16);
+  }
   .ec-quick-heading {
     margin: 0;
-    padding-inline-start: var(--ec-space-2);
-    border-inline-start: 4px solid var(--ec-event-color, var(--ec-color-accent));
-    font-size: var(--ec-font-size-large);
+    font-size: calc(var(--ec-font-size-large) * 1.25);
+    font-weight: var(--ec-font-weight-strong);
+    overflow-wrap: anywhere;
+  }
+  .ec-quick-event-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ec-space-3);
+    padding: var(--ec-space-4);
   }
   .ec-quick-time,
   .ec-quick-location,
@@ -669,6 +726,14 @@
     gap: var(--ec-space-2);
     margin: 0;
     color: var(--ec-color-text-muted);
+  }
+  .ec-quick-event-body :is(.ec-quick-time, .ec-quick-location) {
+    align-items: flex-start;
+    gap: var(--ec-space-3);
+  }
+  .ec-quick-event-body :global(.ec-icon) {
+    font-size: 1.25em;
+    margin-top: 0.05em;
   }
   .ec-quick-description {
     white-space: pre-wrap;

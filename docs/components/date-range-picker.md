@@ -74,16 +74,19 @@ shown, so they follow `setCalendarDefaults()` / `provideEnsueCalendar()` languag
 ### Behaviour
 
 - **Field text:** the active preset's label (e.g. "Last 24 Hours"), otherwise `start – end` (RP-6).
-- **Opening:** shows the preset list alone when the current value came from a preset (focus on it); otherwise the
-  calendars, with the list beside them (RP-5).
+- **Layout:** the custom panel (header + two months) with the preset list on the end side, as tall as the panel and
+  scrolling within it; Cancel / Apply below both.
+- **Opening:** focuses the active preset when the current value came from one, otherwise the calendar (RP-5). The
+  "Custom range" item is current when no preset is.
 - **Custom range:** click/Enter a start, move (hover or arrows — the preview spans both months), click/Enter an
   end, then **Apply**. A click before the start restarts. **Cancel** or Esc discards the draft.
 - **Header:** the custom panel shows `start → end` (`Dec 4, 2026 → Dec 11, 2026`) and the inclusive day count
   (`8 days`), following the hovered day while the end is being chosen; placeholders before a start is picked.
   Labels: `startDate`, `endDate`, `rangeDays` (plural, `{n}`).
-- **Year / decade navigation:** a month title drills up to two linked year grids (`2026 | 2027`), a year title to two
-  linked decades (`2020 – 2029 | 2030 – 2039`); arrows move both, like the two months. A picked year or month stays
-  on the side it was picked on, ending back in the two-month view. The draft range is kept.
+- **Independent sides (from | to):** each month has its own arrows. It opens on the start month and the next one,
+  or the end's month on the right when the range spans months. A month title drills that side only up to a year
+  grid, a year title to a decade; picking a year, then a month, brings that side back to its month grid while the
+  other side keeps its view. The draft range is kept.
 
 ### Events and methods
 

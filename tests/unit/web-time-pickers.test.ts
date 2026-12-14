@@ -57,8 +57,12 @@ describe("Web TimePicker / DateTimePicker (WR-1)", () => {
     flushSync();
     await tick();
     expect(onOpen).toHaveBeenCalled();
-    expect(picker.element.querySelector('[data-time="14:30"]')).toHaveTextContent("14:30");
     expect(picker.element.querySelector('button[data-date="2026-03-06"]')).toHaveAttribute("aria-disabled", "true");
+    picker.close();
+    picker.element.querySelectorAll<HTMLButtonElement>(".ec-field-toggle")[1].click(); // clock → time list
+    flushSync();
+    await tick();
+    expect(picker.element.querySelector('[data-time="14:30"]')).toHaveTextContent("14:30");
     picker.close();
     expect(onClose).toHaveBeenCalled();
     picker.focus();

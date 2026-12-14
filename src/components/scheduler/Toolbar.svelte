@@ -182,11 +182,12 @@
     align-items: center;
     gap: var(--ec-space-1);
   }
+  /* Current date / range: body size at medium weight, so it does not outweigh the controls around it. */
   .ec-toolbar-title {
     border-color: transparent;
     background: transparent;
-    font-size: var(--ec-font-size-large);
-    font-weight: var(--ec-font-weight-strong);
+    font-size: var(--ec-font-size);
+    font-weight: 500;
   }
   .ec-toolbar-views {
     gap: 0;

@@ -106,7 +106,7 @@ this for you). Hooks re-run when their context changes.
 |---|---|---|
 | `toolbar` | the toolbar | `{ view, date, title, views, previous(), next(), today(), setView(v), setDate(d) }` |
 | `cellPopup` | new-event quick popup | `{ start, end, allDay, view, save(title), openEditor(title?), close() }` |
-| `eventPopup` | event quick popup | `{ event, timeText, readonly, edit(), delete(), close() }` |
+| `eventPopup` | event quick popup (panel without padding, for a full-bleed header) | `{ event, timeText, readonly, edit(), delete(), close() }` — `timeText` includes the date for same-day events |
 | `editor` | the whole editor | `{ event, isNew, save(event), delete(), cancel() }` |
 | `editorExtras` | — (adds fields to the editor) | `{ event, isNew, update(patch) }` |
 | `event` | event content | `{ event, view, timeText, start, end }` |

@@ -1,23 +1,28 @@
 <script lang="ts">
   /**
-   * <ensue-date-time-picker> (PRD TP-3, TP-4). Calendar and time list in one popup: pick a day (focus moves to
-   * the time list), then a time to commit and close. `min`/`max` are exact instants; `dateFilter` disables days.
+   * <ensue-date-time-picker> (PRD TP-3, TP-4). Two toggles, like the Syncfusion DateTimePicker scout-web replaced:
+   * the calendar button opens a calendar (month → year → decade drill-up, Today) that keeps the time of day; the
+   * clock button opens the time list for the chosen day. Each pick commits and closes. The field opens the calendar.
+   * `min`/`max` are exact instants; `dateFilter` disables days.
    * Default format: the global `dateTimeFormat` (e.g. `MM/dd/yyyy hh:mm a` for scout-web).
    */
   import { tick } from "svelte";
-  import PickerShell from "./ui/PickerShell.svelte";
+  import PickerShell, { type PickerMode } from "./ui/PickerShell.svelte";
   import CalendarGrid from "./ui/CalendarGrid.svelte";
+  import PeriodGrid from "./ui/PeriodGrid.svelte";
   import TimeList from "./ui/TimeList.svelte";
   import { resolveConfig } from "./config.svelte";
   import type { ElementContext } from "../elements/base";
   import type { CalendarTheme } from "../types";
   import type { CalendarConfigInput } from "../lib/config";
   import { formatLabel } from "../lib/config/labels";
-  import { clampDate, startOfDay, startOfMonth, withTime } from "../lib/date/math";
+  import { clampDate, daysInMonth, startOfDay, startOfMonth, withTime } from "../lib/date/math";
   import { formatDate, parseDate } from "../lib/format/pattern";
   import { toISOLocalString } from "../lib/format/iso";
   import { validateDateTime } from "../lib/time";
-  import type { DateValidity } from "../lib/calendar";
+  import { isDateDisabled, type DateValidity } from "../lib/calendar";
+
+  type View = "month" | "year" | "multi-year";
 
   let props: ElementContext & {
     value: Date | null;
@@ -59,10 +64,23 @@
   let shell: { openPicker(): void; closePicker(r?: string): void; focusInput(): void } | undefined = $state();
   let body: HTMLDivElement | undefined = $state();
   let listbox: HTMLElement | undefined = $state();
+  let view: View = $state("month");
   let month = $state(startOfMonth(new Date()));
   let focused = $state(new Date());
-  /** Day chosen in the calendar; the time list shows its slots. */
+  /** Day whose slots the time list shows: the value's day, or today. */
   let day = $state(startOfDay(new Date()));
+
+  const modes: PickerMode[] = $derived([
+    { id: "date", icon: "calendar", label: formatLabel(labels.openCalendar) },
+    { id: "time", icon: "clock", label: formatLabel(labels.openTimeList) },
+  ]);
+  const todayDisabled = $derived(
+    isDateDisabled(new Date(), {
+      min: props.min && startOfDay(props.min),
+      max: props.max,
+      dateFilter: props.dateFilter,
+    }),
+  );
 
   export function openPicker() {
     shell?.openPicker();
@@ -74,18 +92,40 @@
     shell?.focusInput();
   }
 
-  function prepare() {
+  /** Mode the popup was last opened in (also on `api.mode`); picks the element that gets focus. */
+  let popupMode = $state("date");
+
+  function prepare(mode: string) {
+    popupMode = mode;
     const anchor = props.value ?? clampDate(new Date(), props.min, props.max);
+    view = "month";
     day = startOfDay(anchor);
     focused = day;
     month = startOfMonth(anchor);
   }
 
-  async function pickDay(date: Date) {
-    day = startOfDay(date);
-    focused = day;
+  /** A day from the calendar keeps the current time of day (midnight when empty), clamped to min/max. */
+  function dayWithTime(date: Date): Date {
+    const t = props.value ?? startOfDay(date);
+    return clampDate(withTime(startOfDay(date), t), props.min, props.max);
+  }
+
+  const tabStop = () =>
+    body?.querySelector<HTMLElement>('button[tabindex="0"][data-date], button[tabindex="0"][data-period]');
+
+  async function setView(next: View) {
+    view = next;
+    if (next === "month") month = startOfMonth(focused);
     await tick();
-    listbox?.focus();
+    tabStop()?.focus();
+  }
+
+  function pickPeriod(date: Date) {
+    // PeriodGrid keeps the day (and month in the decade view) in `focused`.
+    const y = date.getFullYear();
+    const m = view === "multi-year" ? focused.getMonth() : date.getMonth();
+    focused = new Date(y, m, Math.min(focused.getDate(), daysInMonth(new Date(y, m, 1))));
+    void setView(view === "multi-year" ? "year" : "month");
   }
 
   function report(v: DateValidity) {
@@ -130,6 +170,7 @@
     toggleLabel={formatLabel(labels.openCalendar)}
     clearLabel={formatLabel(labels.clear)}
     toggleIcon="calendar"
+    {modes}
     format={fmt}
     parse={(text) => parseDate(text, pattern, { locale: config.locale })}
     validate={(value, parseError) =>
@@ -144,21 +185,11 @@
     serialize={toISOLocalString}
     equals={(a, b) => a.getTime() === b.getTime()}
     onopen={prepare}
-    initialFocus={() => body?.querySelector<HTMLElement>('button[tabindex="0"][data-date]')}
+    initialFocus={() => (popupMode === "time" ? listbox : tabStop())}
   >
     {#snippet popup(api)}
-      <div bind:this={body} class="ec-date-time-body">
-        <div class="ec-date-time-columns">
-          <CalendarGrid
-            {config}
-            bind:month
-            bind:focusedDate={focused}
-            selected={day}
-            min={props.min}
-            max={props.max}
-            dateFilter={props.dateFilter}
-            onselect={pickDay}
-          />
+      <div bind:this={body} class="ec-date-time-body" class:ec-date-time-body-time={api.mode === "time"}>
+        {#if api.mode === "time"}
           <TimeList
             bind:listbox
             {day}
@@ -174,7 +205,48 @@
               api.close("select");
             }}
           />
-        </div>
+        {:else if view === "month"}
+          <CalendarGrid
+            {config}
+            bind:month
+            bind:focusedDate={focused}
+            selected={props.value}
+            min={props.min}
+            max={props.max}
+            dateFilter={props.dateFilter}
+            onselect={(d) => {
+              api.commit(dayWithTime(d));
+              api.close("select");
+            }}
+            ontitleclick={() => setView("year")}
+          />
+        {:else}
+          <PeriodGrid
+            {view}
+            {config}
+            bind:focusedDate={focused}
+            selected={props.value}
+            min={props.min}
+            max={props.max}
+            onselect={pickPeriod}
+            ontitleclick={view === "year" ? () => setView("multi-year") : undefined}
+          />
+        {/if}
+        {#if api.mode !== "time"}
+          <div class="ec-popup-footer ec-date-time-footer">
+            <button
+              type="button"
+              class="ec-button ec-button-primary"
+              disabled={todayDisabled}
+              onclick={() => {
+                api.commit(dayWithTime(new Date()));
+                api.close("select");
+              }}
+            >
+              {formatLabel(labels.today)}
+            </button>
+          </div>
+        {/if}
         {#if props.showClear}
           <div class="ec-popup-footer">
             <button
@@ -204,14 +276,12 @@
     flex-direction: column;
     gap: var(--ec-space-2);
   }
-  .ec-date-time-columns {
-    display: flex;
-    gap: var(--ec-space-3);
-    align-items: stretch;
+  .ec-date-time-footer {
+    border-top: 0;
   }
-  .ec-date-time-columns :global(.ec-time-list) {
+  /* The time list fills the field's width, like the Syncfusion time popup. */
+  .ec-date-time-body-time :global(.ec-time-list) {
     max-height: 300px;
-    border-inline-start: 1px solid var(--ec-color-border);
-    padding-inline-start: var(--ec-space-2);
+    min-width: 200px;
   }
 </style>

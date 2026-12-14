@@ -21,10 +21,8 @@
     inputId,
     clearable = false,
     clearLabel,
-    toggleLabel,
-    toggleIcon = "calendar",
+    toggles,
     onclear,
-    ontoggle,
     oninput,
     onblur,
     onfocus,
@@ -46,10 +44,9 @@
     /** Show the clear button (caller decides: showClear && has value && !disabled). */
     clearable?: boolean;
     clearLabel: string;
-    toggleLabel: string;
-    toggleIcon?: IconName;
+    /** Popup toggle buttons, in order (one for most pickers; date + time for the date-time picker). */
+    toggles: { icon: IconName; label: string; active: boolean; onclick: () => void }[];
     onclear?: () => void;
-    ontoggle?: () => void;
     oninput?: (text: string) => void;
     onblur?: () => void;
     onfocus?: () => void;
@@ -87,16 +84,19 @@
       <Icon name="close" />
     </button>
   {/if}
-  <button
-    type="button"
-    class="ec-button ec-button-icon ec-field-toggle"
-    aria-label={toggleLabel}
-    aria-haspopup="dialog"
-    aria-expanded={open}
-    tabindex="-1"
-    {disabled}
-    onclick={ontoggle}
-  >
-    <Icon name={toggleIcon} />
-  </button>
+  {#each toggles as t (t.icon)}
+    <button
+      type="button"
+      class="ec-button ec-button-icon ec-field-toggle"
+      class:ec-field-toggle-active={t.active}
+      aria-label={t.label}
+      aria-haspopup="dialog"
+      aria-expanded={t.active}
+      tabindex="-1"
+      {disabled}
+      onclick={t.onclick}
+    >
+      <Icon name={t.icon} />
+    </button>
+  {/each}
 </div>

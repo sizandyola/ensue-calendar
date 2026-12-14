@@ -36,6 +36,13 @@ const input = (el: Picker) => el.querySelector<HTMLInputElement>(".ec-field-inpu
 const day = (el: Picker, key: string) => el.querySelector<HTMLButtonElement>(`button[data-date="${key}"]`)!;
 const slot = (el: Picker, key: string) => el.querySelector<HTMLElement>(`[data-time="${key}"]`)!;
 const listbox = (el: Picker) => el.querySelector<HTMLElement>("[role=listbox]")!;
+/** The field's two popup toggles: calendar, then clock. */
+const toggle = (el: Picker, which: "date" | "time") =>
+  el.querySelectorAll<HTMLButtonElement>(".ec-field-toggle")[which === "date" ? 0 : 1];
+async function openMode(el: Picker, which: "date" | "time") {
+  await fireEvent.click(toggle(el, which));
+  await settle();
+}
 async function press(key: string, init: KeyboardEventInit = {}) {
   await fireEvent.keyDown(document.activeElement!, { key, ...init });
   await settle();
@@ -51,44 +58,86 @@ describe("<ensue-date-time-picker> (TP-3)", () => {
     setCalendarDefaults({ dateTimeFormat: "yyyy-MM-dd HH:mm" });
     el.format = undefined;
     el.timeFormat = "HH:mm";
-    el.open();
-    await settle();
+    await openMode(el, "time");
     expect(input(el).value).toBe("2026-03-05 14:30");
     expect(slot(el, "14:30")).toHaveTextContent("14:30");
   });
 
-  it("popup holds a calendar and a time list; pick a day, focus moves to times, pick a time commits", async () => {
+  it("two toggles: the calendar keeps the time of day, the clock lists the day's times; each pick commits", async () => {
     const onChange = vi.fn();
     const el = await create(`value="2026-03-05T10:00" step="60"`);
     el.addEventListener("change", onChange);
-    el.open();
+    expect(toggle(el, "date")).toHaveAttribute("aria-label", "Open calendar");
+    expect(toggle(el, "time")).toHaveAttribute("aria-label", "Open time list");
+
+    el.open(); // the field / open() show the calendar
     await settle();
     expect(el.querySelector("[role=grid]")).not.toBeNull();
-    expect(el.querySelectorAll("[role=option]")).toHaveLength(24);
+    expect(el.querySelector("[role=listbox]")).toBeNull();
+    expect(toggle(el, "date")).toHaveAttribute("aria-expanded", "true");
     expect(document.activeElement).toBe(day(el, "2026-03-05"));
     await fireEvent.click(day(el, "2026-03-12"));
     await settle();
+    expect(el.value).toEqual(at(2026, 3, 12, 10, 0));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(el.querySelector("[role=grid]")).toBeNull();
+
+    await openMode(el, "time");
+    expect(el.querySelector("[role=grid]")).toBeNull();
+    expect(el.querySelectorAll("[role=option]")).toHaveLength(24);
     expect(document.activeElement).toBe(listbox(el));
-    expect(onChange).not.toHaveBeenCalled(); // a day alone does not commit
     await press("ArrowDown");
     await press("Enter");
     expect(el.value).toEqual(at(2026, 3, 12, 11, 0));
-    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledTimes(2);
     expect(el.querySelector("[role=listbox]")).toBeNull();
+  });
+
+  it("a toggle switches an open popup to its mode, or closes its own", async () => {
+    const el = await create(`value="2026-03-05T10:00"`);
+    await openMode(el, "date");
+    await openMode(el, "time");
+    expect(el.querySelector("[role=grid]")).toBeNull();
+    expect(el.querySelector("[role=listbox]")).not.toBeNull();
+    await openMode(el, "time");
+    expect(el.querySelector("[role=listbox]")).toBeNull();
+  });
+
+  it("the calendar drills up to year / decade and has Today (time of day kept)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: at(2026, 6, 15, 8, 0) });
+    try {
+      const el = await create(`value="2026-03-05T10:30"`);
+      await openMode(el, "date");
+      await fireEvent.click(el.querySelector<HTMLButtonElement>(".ec-calendar-title")!);
+      await settle();
+      expect(el.querySelector("[data-period]")).not.toBeNull();
+      const today = [...el.querySelectorAll<HTMLButtonElement>(".ec-popup-footer .ec-button")].find(
+        (b) => b.textContent?.trim() === "Today",
+      )!;
+      await fireEvent.click(today);
+      await settle();
+      expect(el.value).toEqual(at(2026, 6, 15, 10, 30));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("min/max: days out of range disabled; times before min / after max disabled on their days", async () => {
     const el = await create(`value="2026-03-10T12:00" min="2026-03-10T09:00" max="2026-03-20T17:00"`);
-    el.open();
-    await settle();
+    await openMode(el, "date");
     expect(day(el, "2026-03-09")).toHaveAttribute("aria-disabled", "true");
-    expect(slot(el, "08:30")).toHaveAttribute("aria-disabled", "true");
-    expect(slot(el, "09:00")).not.toHaveAttribute("aria-disabled");
     await fireEvent.click(day(el, "2026-03-15"));
     await settle();
+    await openMode(el, "time");
     expect(slot(el, "08:30")).not.toHaveAttribute("aria-disabled");
-    await fireEvent.click(day(el, "2026-03-20"));
-    await settle();
+    await openMode(el, "time");
+    el.value = at(2026, 3, 10, 12, 0);
+    await openMode(el, "time");
+    expect(slot(el, "08:30")).toHaveAttribute("aria-disabled", "true");
+    expect(slot(el, "09:00")).not.toHaveAttribute("aria-disabled");
+    await openMode(el, "time");
+    el.value = at(2026, 3, 20, 12, 0);
+    await openMode(el, "time");
     expect(slot(el, "17:30")).toHaveAttribute("aria-disabled", "true");
   });
 
@@ -118,7 +167,10 @@ describe("<ensue-date-time-picker> (TP-3)", () => {
     el.addEventListener("close", onClose);
     el.open();
     await settle();
-    await fireEvent.click(el.querySelector<HTMLButtonElement>(".ec-popup-footer .ec-button")!);
+    const clear = [...el.querySelectorAll<HTMLButtonElement>(".ec-popup-footer .ec-button")].find(
+      (b) => b.textContent?.trim() === "Clear",
+    )!;
+    await fireEvent.click(clear);
     await settle();
     expect(el.value).toBeNull();
     expect(onOpen).toHaveBeenCalled();
@@ -139,6 +191,6 @@ describe("<ensue-date-time-picker> typing (TP-4)", () => {
     expect(el.validity).toEqual({ valid: false, parse: true });
     expect(input(el).value).toBe("3/5/2026");
     await press("ArrowDown", { altKey: true });
-    expect(el.querySelector("[role=listbox]")).not.toBeNull();
+    expect(el.querySelector("[role=grid]")).not.toBeNull();
   });
 });
