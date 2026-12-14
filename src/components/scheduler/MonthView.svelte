@@ -16,7 +16,7 @@
   import type { RenderHook } from "../../types";
   import type { ResolvedCalendarConfig } from "../../lib/config";
   import { formatLabel } from "../../lib/config/labels";
-  import { getWeekdayNames } from "../../lib/format/intl";
+  import { getMonthNames, getWeekdayNames } from "../../lib/format/intl";
   import { addDays, diffInCalendarDays, getISOWeek, isSameDay, isSameMonth } from "../../lib/date/math";
   import { toISODateString } from "../../lib/format/iso";
   import {
@@ -80,7 +80,7 @@
   } = $props();
 
   const CHIP = 22; // px per bar row (matches CSS)
-  const HEADER = 26; // px for the date number row
+  const HEADER = 36; // px for the date number row (keep in step with .ec-month-cell-head)
   let rowHeight = $state(0);
   const maxRows = $derived(rowHeight > HEADER + CHIP ? Math.max(1, Math.floor((rowHeight - HEADER - CHIP) / CHIP)) : 3);
 
@@ -91,6 +91,9 @@
   const hiddenByWeek = $derived(layouts.map((l, w) => hiddenCounts(l, weeks[w].length, maxRows)));
   const weekdayShort = $derived(config.labels.weekdayNamesShort ?? getWeekdayNames(config.locale, "short"));
   const weekdayLong = $derived(config.labels.weekdayNames ?? getWeekdayNames(config.locale, "long"));
+  const monthShort = $derived(config.labels.monthNamesShort ?? getMonthNames(config.locale, "short"));
+  // Day numbers in the cells; the 1st of a month carries its name ("Dec 1", "Jan 1"), like Syncfusion.
+  const dateText = (d: Date) => (d.getDate() === 1 ? `${monthShort[d.getMonth()]} ${d.getDate()}` : `${d.getDate()}`);
   const dayLabel = (d: Date) => d.toLocaleDateString(config.locale, { dateStyle: "full" });
 
   function applyRendered(node: HTMLElement, event: CalendarEvent) {
@@ -230,7 +233,8 @@
     {#if showWeekNumber}<div class="ec-month-weeknum-head" aria-hidden="true"></div>{/if}
     {#each weeks[0] ?? [] as d (d.getDay())}
       <div class="ec-month-weekday" role="columnheader" aria-label={weekdayLong[d.getDay()]}>
-        {weekdayShort[d.getDay()]}
+        <span class="ec-weekday-long" aria-hidden="true">{weekdayLong[d.getDay()]}</span>
+        <span class="ec-weekday-short" aria-hidden="true">{weekdayShort[d.getDay()]}</span>
       </div>
     {/each}
   </div>
@@ -280,7 +284,7 @@
                         ondate?.(day);
                       }}
                     >
-                      {day.getDate()}
+                      {dateText(day)}
                     </button>
                   {/snippet}
                 </HookSlot>
@@ -369,6 +373,7 @@
     flex-direction: column;
     flex: 1;
     min-height: 0;
+    container-type: inline-size;
   }
   .ec-month-head,
   .ec-month-week {
@@ -385,11 +390,29 @@
   .ec-month-week.ec-with-weeknum {
     grid-template-columns: 32px 1fr;
   }
+  /* Syncfusion layout (SC-3): full weekday names and day numbers at the start of each cell, body size. */
   .ec-month-weekday {
-    padding: var(--ec-space-1);
-    color: var(--ec-color-text-muted);
-    font-size: var(--ec-font-size-small);
-    text-align: center;
+    overflow: hidden;
+    padding: var(--ec-space-3) var(--ec-space-2);
+    border-inline-end: 1px solid var(--ec-color-border);
+    color: var(--ec-color-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ec-month-weekday:last-child {
+    border-inline-end: 0;
+  }
+  .ec-weekday-short {
+    display: none;
+  }
+  /* Narrow calendars fall back to short names. */
+  @container (max-width: 640px) {
+    .ec-weekday-long {
+      display: none;
+    }
+    .ec-weekday-short {
+      display: inline;
+    }
   }
   .ec-month-body {
     display: flex;
@@ -425,28 +448,20 @@
   .ec-month-cell:hover {
     background: var(--ec-color-hover);
   }
-  .ec-month-outside {
-    background: var(--ec-color-surface-sunken);
-  }
-  .ec-month-outside .ec-month-date {
-    color: var(--ec-color-text-muted);
-  }
   .ec-month-cell-head {
     display: flex;
-    justify-content: center;
-    height: 26px;
-    padding-top: 2px;
+    justify-content: flex-start;
+    height: 36px;
+    padding: var(--ec-space-1) var(--ec-space-1) 0;
   }
   .ec-month-date {
-    min-width: 22px;
-    height: 22px;
+    height: 28px;
     padding: 0 4px;
     border: 0;
     border-radius: var(--ec-radius-round);
     background: transparent;
     color: var(--ec-color-text);
     font: inherit;
-    font-size: var(--ec-font-size-small);
     cursor: pointer;
   }
   .ec-month-date:hover {
@@ -457,6 +472,7 @@
     box-shadow: var(--ec-focus-ring);
   }
   .ec-month-today .ec-month-date {
+    min-width: 28px;
     background: var(--ec-color-today);
     color: var(--ec-color-on-accent);
     font-weight: var(--ec-font-weight-strong);

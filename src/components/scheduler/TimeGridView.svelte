@@ -373,6 +373,12 @@
             </div>
           {/if}
         {/each}
+        {#if nowTop !== null && days.some((d) => isSameDay(d, now))}
+          <!-- Current time in the gutter, like Syncfusion (SC-4). -->
+          <div class="ec-timegrid-label ec-now-label" style="top: {nowTop}px">
+            {formatDate(now, config.timeFormat, config.locale)}
+          </div>
+        {/if}
       </div>
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="ec-timegrid-columns" bind:this={columnsEl} onkeydown={onSlotKeydown}>
@@ -496,7 +502,7 @@
   .ec-timegrid-gutter {
     position: relative;
     border-inline-end: 1px solid var(--ec-color-border);
-    color: var(--ec-color-text-muted);
+    color: var(--ec-color-text);
     font-size: var(--ec-font-size-small);
   }
   .ec-weeknum {
@@ -504,14 +510,15 @@
     padding: var(--ec-space-2) var(--ec-space-1);
     text-align: center;
   }
+  /* Syncfusion layout (SC-4): weekday over a large day number, both at the start of the column. */
   .ec-timegrid-dayhead {
     padding: var(--ec-space-1);
-    text-align: center;
+    text-align: start;
   }
   .ec-timegrid-date {
     display: inline-flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     padding: 2px var(--ec-space-2);
     border: 0;
     border-radius: var(--ec-radius);
@@ -531,15 +538,11 @@
     box-shadow: var(--ec-focus-ring);
   }
   .ec-timegrid-weekday {
-    color: var(--ec-color-text-muted);
     font-size: var(--ec-font-size-small);
   }
   .ec-timegrid-daynum {
-    font-size: var(--ec-font-size-large);
-    font-weight: var(--ec-font-weight-strong);
-  }
-  .ec-today .ec-timegrid-daynum {
-    color: var(--ec-color-today);
+    font-size: calc(var(--ec-font-size-large) * 1.25);
+    line-height: 1.3;
   }
   .ec-timegrid-allday {
     border-bottom: 1px solid var(--ec-color-border);
@@ -575,14 +578,19 @@
   .ec-timegrid-body {
     position: relative;
   }
+  /* Hour labels sit just below their line, at the end of the gutter. */
   .ec-timegrid-label {
     position: absolute;
     right: var(--ec-space-2);
-    transform: translateY(-50%);
+    padding-top: var(--ec-space-2);
     white-space: nowrap;
   }
-  .ec-timegrid-label:first-child {
-    transform: none;
+  .ec-timegrid-label.ec-now-label {
+    padding: 0 0 0 var(--ec-space-1);
+    transform: translateY(-50%);
+    background: var(--ec-color-surface);
+    color: var(--ec-color-danger);
+    z-index: 1;
   }
   .ec-timegrid-columns {
     display: grid;
@@ -675,19 +683,9 @@
     position: absolute;
     right: 0;
     left: 0;
-    height: 2px;
+    height: 1px;
     background: var(--ec-color-danger);
     z-index: 2;
     pointer-events: none;
-  }
-  .ec-now::before {
-    content: "";
-    position: absolute;
-    top: -4px;
-    left: -5px;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--ec-color-danger);
   }
 </style>

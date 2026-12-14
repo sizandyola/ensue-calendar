@@ -113,25 +113,30 @@
           }}
         >
           <span aria-live="polite">{ctx.title}</span>
-          <Icon name="chevron-down" />
+          <span class="ec-toolbar-caret" aria-hidden="true"></span>
         </button>
-        <button type="button" class="ec-button" onclick={ctx.today}>{formatLabel(labels.today)}</button>
       </div>
-      {#if ctx.views.length > 1}
-        <div class="ec-toolbar-group ec-toolbar-views" role="group" aria-label={formatLabel(labels.views)}>
-          {#each ctx.views as v (v)}
-            <button
-              type="button"
-              class="ec-button ec-toolbar-view"
-              data-view={v}
-              aria-pressed={ctx.view === v}
-              onclick={() => ctx.setView(v)}
-            >
-              {viewLabel(v)}
-            </button>
-          {/each}
-        </div>
-      {/if}
+      <!-- Syncfusion layout (SC-2): Today | view switcher, flat text buttons, on the end side -->
+      <div class="ec-toolbar-group ec-toolbar-end">
+        <button type="button" class="ec-button ec-toolbar-flat ec-toolbar-today" onclick={ctx.today}>
+          {formatLabel(labels.today)}
+        </button>
+        {#if ctx.views.length > 1}
+          <div class="ec-toolbar-group ec-toolbar-views" role="group" aria-label={formatLabel(labels.views)}>
+            {#each ctx.views as v (v)}
+              <button
+                type="button"
+                class="ec-button ec-toolbar-flat ec-toolbar-view"
+                data-view={v}
+                aria-pressed={ctx.view === v}
+                onclick={() => ctx.setView(v)}
+              >
+                {viewLabel(v)}
+              </button>
+            {/each}
+          </div>
+        {/if}
+      </div>
     </div>
     <Popup bind:open={navigatorOpen} anchor={titleButton} label={formatLabel(labels.chooseMonthAndYear)}>
       <div bind:this={navBody} class="ec-toolbar-navigator">
@@ -182,32 +187,57 @@
     align-items: center;
     gap: var(--ec-space-1);
   }
+  .ec-scheduler-toolbar .ec-button-icon {
+    border-color: transparent;
+    background: transparent;
+    font-size: var(--ec-font-size-large);
+  }
+  .ec-scheduler-toolbar :global(.ec-button-icon .ec-icon) {
+    stroke-width: 2.5;
+  }
   /* Current date / range: body size at medium weight, so it does not outweigh the controls around it. */
   .ec-toolbar-title {
+    gap: var(--ec-space-1);
     border-color: transparent;
     background: transparent;
     font-size: var(--ec-font-size);
     font-weight: 500;
   }
+  /* Solid down triangle after the title (Syncfusion's drop-down arrow). */
+  .ec-toolbar-caret {
+    width: 0;
+    height: 0;
+    border-inline: 5px solid transparent;
+    border-top: 5px solid currentColor;
+  }
+  /* Flat text buttons: Today and the views, upper case; the active view in the accent colour. */
+  .ec-toolbar-flat {
+    padding-inline: var(--ec-space-2);
+    border-color: transparent;
+    background: transparent;
+    font-size: var(--ec-font-size-small);
+    font-weight: 400;
+    text-transform: uppercase;
+  }
+  .ec-toolbar-flat:hover:not(:disabled) {
+    background: var(--ec-color-hover);
+  }
+  .ec-toolbar-today {
+    position: relative;
+    margin-inline-end: var(--ec-space-1);
+  }
+  .ec-toolbar-today:has(+ .ec-toolbar-views)::after {
+    content: "";
+    position: absolute;
+    inset-block: 2px;
+    inset-inline-end: calc(-1 * var(--ec-space-1) - 1px);
+    border-inline-end: 1px solid var(--ec-color-border);
+  }
   .ec-toolbar-views {
     gap: 0;
-  }
-  .ec-toolbar-view {
-    border-radius: 0;
-    margin-inline-start: -1px;
-  }
-  .ec-toolbar-view:first-child {
-    border-start-start-radius: var(--ec-radius);
-    border-end-start-radius: var(--ec-radius);
-  }
-  .ec-toolbar-view:last-child {
-    border-start-end-radius: var(--ec-radius);
-    border-end-end-radius: var(--ec-radius);
+    padding-inline-start: var(--ec-space-1);
   }
   .ec-toolbar-view[aria-pressed="true"] {
-    position: relative;
-    border-color: var(--ec-color-accent);
-    background: var(--ec-color-accent);
-    color: var(--ec-color-on-accent);
+    color: var(--ec-color-accent);
   }
 </style>

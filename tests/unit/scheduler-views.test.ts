@@ -261,6 +261,17 @@ describe("month view (SC-4, SC-14)", () => {
     expect(el.view).toBe("day");
     expect(title(el)).toBe("Friday, March 20, 2026");
   });
+
+  it("names each weekday in full and labels the 1st of a month with its name (SC-3)", async () => {
+    const el = await create(`date="2026-03-11" view="month"`);
+    expect(el.querySelector(".ec-month-weekday .ec-weekday-long")).toHaveTextContent("Sunday");
+    expect(el.querySelector(".ec-month-weekday .ec-weekday-short")).toHaveTextContent("Sun");
+    const date = (key: string) =>
+      el.querySelector(`.ec-month-cell[data-date="${key}"] .ec-month-date`)!.textContent!.trim();
+    expect(date("2026-03-01")).toBe("Mar 1");
+    expect(date("2026-03-02")).toBe("2");
+    expect(date("2026-04-01")).toBe("Apr 1");
+  });
 });
 
 describe("day / week / work week views (SC-5, SC-14, SC-16)", () => {
@@ -323,20 +334,26 @@ describe("day / week / work week views (SC-5, SC-14, SC-16)", () => {
     const el = await create(`view="day"`, (e) => (e.date = today));
     const m = today.getHours() * 60 + today.getMinutes();
     expect(el.querySelectorAll(".ec-now")).toHaveLength(m <= 1440 ? 1 : 0);
+    // The gutter shows the current time next to the line (SC-4).
+    expect(el.querySelectorAll(".ec-now-label")).toHaveLength(m <= 1440 ? 1 : 0);
     el.date = at(2000, 1, 1);
     await settle();
     expect(el.querySelectorAll(".ec-now")).toHaveLength(0);
+    expect(el.querySelectorAll(".ec-now-label")).toHaveLength(0);
   });
 });
 
 describe("agenda view (SC-6)", () => {
   it("groups events by day and shows an empty state", async () => {
     const el = await create(`date="2026-03-11" view="agenda" agenda-days="3"`);
-    expect([...el.querySelectorAll(".ec-agenda-date")].map((h) => h.textContent!.trim())).toEqual([
+    // Shown as day number over the short weekday; the full date is the button's accessible name.
+    const dates = [...el.querySelectorAll<HTMLElement>(".ec-agenda-date-button")];
+    expect(dates.map((b) => b.getAttribute("aria-label"))).toEqual([
       "Wednesday, March 11",
       "Thursday, March 12",
       "Friday, March 13",
     ]);
+    expect(dates.map((b) => b.textContent!.replace(/\s+/g, " ").trim())).toEqual(["11 Wed", "12 Thu", "13 Fri"]);
     expect(el.querySelectorAll('.ec-agenda [data-event-id="4"]')).toHaveLength(2);
     el.date = at(2030, 1, 1);
     await settle();

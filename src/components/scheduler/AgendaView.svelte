@@ -36,6 +36,7 @@
 
   const groups = $derived(agendaDays(events, days).filter((g) => g.events.length > 0));
   const dayLabel = (d: Date) => d.toLocaleDateString(config.locale, { weekday: "long", month: "long", day: "numeric" });
+  const weekdayShort = (d: Date) => d.toLocaleDateString(config.locale, { weekday: "short" });
 
   function applyRendered(node: HTMLElement, event: CalendarEvent) {
     eventRendered?.(event, node);
@@ -53,8 +54,15 @@
           <h3 class="ec-agenda-date">
             <HookSlot hook={dateHeaderHook} context={{ view: "agenda", date: group.day }}>
               {#snippet fallback()}
-                <button type="button" class="ec-agenda-date-button" onclick={() => ondate?.(group.day)}>
-                  {dayLabel(group.day)}
+                <!-- Syncfusion layout (SC-6): day number over the short weekday; the full date is the name. -->
+                <button
+                  type="button"
+                  class="ec-agenda-date-button"
+                  aria-label={dayLabel(group.day)}
+                  onclick={() => ondate?.(group.day)}
+                >
+                  <span class="ec-agenda-daynum">{group.day.getDate()}</span>
+                  <span class="ec-agenda-weekday">{weekdayShort(group.day)}</span>
                 </button>
               {/snippet}
             </HookSlot>
@@ -95,7 +103,7 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: var(--ec-space-2);
+    padding: var(--ec-space-2) 0 var(--ec-space-2) var(--ec-space-2);
   }
   .ec-agenda-empty {
     margin: var(--ec-space-4);
@@ -108,46 +116,82 @@
     padding: 0;
     list-style: none;
   }
+  /* Syncfusion layout (SC-6): a narrow date column, then the day's events, each underlined. */
   .ec-agenda-day {
     display: grid;
-    grid-template-columns: minmax(140px, 200px) 1fr;
-    gap: var(--ec-space-3);
-    padding: var(--ec-space-2) 0;
-    border-bottom: 1px solid var(--ec-color-border);
+    grid-template-columns: 64px 1fr;
+    gap: var(--ec-space-2);
   }
   .ec-agenda-date {
     margin: 0;
+    padding-top: var(--ec-space-2);
     font-size: var(--ec-font-size);
+    font-weight: 400;
   }
   .ec-agenda-date-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
     padding: 0;
     border: 0;
     background: transparent;
     color: var(--ec-color-text);
     font: inherit;
-    font-weight: var(--ec-font-weight-strong);
-    text-align: start;
     cursor: pointer;
+  }
+  .ec-agenda-daynum {
+    font-size: calc(var(--ec-font-size-large) * 1.125);
+    line-height: 1.3;
+  }
+  .ec-agenda-weekday {
+    font-size: var(--ec-font-size-small);
   }
   .ec-today .ec-agenda-date-button {
     color: var(--ec-color-today);
   }
-  .ec-agenda-events {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ec-space-1);
+  .ec-agenda-events > li {
+    padding: var(--ec-space-2) 0;
+    border-bottom: 1px solid var(--ec-color-border);
   }
+  /* Title and location on the first line, the time under them; a coloured bar at the start. */
   .ec-agenda-event {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--ec-space-2);
+    row-gap: 2px;
     width: 100%;
     padding: var(--ec-space-1) var(--ec-space-2);
+    border: 0;
+    border-inline-start: 3px solid var(--ec-event-color);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ec-color-text);
     line-height: 1.4;
     white-space: normal;
-    flex-wrap: wrap;
-    column-gap: var(--ec-space-2);
+  }
+  .ec-agenda-event:hover {
+    background: var(--ec-color-hover);
+  }
+  .ec-agenda-event :global(.ec-event-title) {
+    order: 0;
+    font-size: var(--ec-font-size);
+    font-weight: 400;
+  }
+  .ec-agenda-event :global(.ec-event-location) {
+    order: 1;
+    font-size: var(--ec-font-size-small);
+  }
+  .ec-agenda-event :global(.ec-event-time) {
+    order: 2;
+    flex-basis: 100%;
+    color: var(--ec-color-text-muted);
+    font-size: var(--ec-font-size-small);
   }
   @media (max-width: 480px) {
     .ec-agenda-day {
-      grid-template-columns: 1fr;
+      grid-template-columns: 48px 1fr;
     }
   }
 </style>
