@@ -123,7 +123,7 @@ this for you). Hooks re-run when their context changes.
 
 | Where | Keys |
 |---|---|
-| Toolbar | Tab through Previous, Next, title (opens a date navigator), Today, views |
+| Toolbar | Tab through Previous, Next, title (opens a date navigator: its month title drills up to year → decade, picking drills back down), Today, views |
 | Month grid | one tab stop; ← → ±1 day, ↑ ↓ ±1 week, Home/End start/end of week, Enter/Space new event |
 | Day/Week grid | one tab stop at the start of work hours; ↑ ↓ ±1 slot, ← → ±1 day, Home/End first/last slot, Enter/Space new event |
 | Event | Tab to it, Enter opens the popup (Edit / Delete / Close); **Alt+↑/↓** move by one slot (Month: one week), **Alt+←/→** move by one day, **Alt+Shift+↑/↓** resize by one slot (Month/all-day: **Alt+Shift+←/→** by one day) |

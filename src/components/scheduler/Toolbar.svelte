@@ -1,16 +1,20 @@
 <script lang="ts">
   /**
    * Scheduler toolbar (PRD SC-2): previous / next, title that opens a date navigator, Today, view switcher.
+   * The navigator drills up like the date picker: month → year (title click) → decade, and back down on pick.
    * The whole toolbar can be replaced with the `toolbar` render hook.
    */
   import Icon from "../ui/Icon.svelte";
   import Popup from "../ui/Popup.svelte";
+  import { tick } from "svelte";
   import CalendarGrid from "../ui/CalendarGrid.svelte";
+  import PeriodGrid from "../ui/PeriodGrid.svelte";
   import HookSlot from "../ui/HookSlot.svelte";
   import type { RenderHook } from "../../types";
   import type { ResolvedCalendarConfig } from "../../lib/config";
   import { formatLabel } from "../../lib/config/labels";
-  import { startOfMonth } from "../../lib/date/math";
+  import { daysInMonth, startOfMonth } from "../../lib/date/math";
+  import type { PeriodView } from "../../lib/calendar/period-grid";
   import type { SchedulerView } from "../../lib/scheduler";
   import type { ToolbarContext } from "./context";
 
@@ -49,6 +53,30 @@
   let titleButton: HTMLButtonElement | undefined = $state();
   let navigatorOpen = $state(false);
   let navMonth = $state(startOfMonth(new Date()));
+  let navView = $state<"month" | PeriodView>("month");
+  let navFocused = $state(new Date());
+  let navBody: HTMLElement | undefined = $state();
+
+  function openNavigator(date: Date) {
+    navView = "month";
+    navFocused = date;
+    navMonth = startOfMonth(date);
+  }
+
+  async function setNavView(next: "month" | PeriodView) {
+    navView = next;
+    if (next === "month") navMonth = startOfMonth(navFocused);
+    await tick();
+    navBody?.querySelector<HTMLElement>('button[tabindex="0"][data-date], button[tabindex="0"][data-period]')?.focus();
+  }
+
+  function pickPeriod(date: Date) {
+    // PeriodGrid keeps the day (and the month in the decade view) in `navFocused`.
+    const y = date.getFullYear();
+    const m = navView === "multi-year" ? navFocused.getMonth() : date.getMonth();
+    navFocused = new Date(y, m, Math.min(navFocused.getDate(), daysInMonth(new Date(y, m, 1))));
+    void setNavView(navView === "multi-year" ? "year" : "month");
+  }
 </script>
 
 <HookSlot {hook} {context} class="ec-scheduler-toolbar-hook">
@@ -80,7 +108,7 @@
           aria-haspopup="dialog"
           aria-expanded={navigatorOpen}
           onclick={() => {
-            navMonth = startOfMonth(ctx.date);
+            openNavigator(ctx.date);
             navigatorOpen = !navigatorOpen;
           }}
         >
@@ -106,17 +134,34 @@
       {/if}
     </div>
     <Popup bind:open={navigatorOpen} anchor={titleButton} label={formatLabel(labels.chooseMonthAndYear)}>
-      <CalendarGrid
-        {config}
-        bind:month={navMonth}
-        selected={ctx.date}
-        min={minDate}
-        max={maxDate}
-        onselect={(d) => {
-          navigatorOpen = false;
-          ctx.setDate(d);
-        }}
-      />
+      <div bind:this={navBody} class="ec-toolbar-navigator">
+        {#if navView === "month"}
+          <CalendarGrid
+            {config}
+            bind:month={navMonth}
+            bind:focusedDate={navFocused}
+            selected={ctx.date}
+            min={minDate}
+            max={maxDate}
+            onselect={(d) => {
+              navigatorOpen = false;
+              ctx.setDate(d);
+            }}
+            ontitleclick={() => setNavView("year")}
+          />
+        {:else}
+          <PeriodGrid
+            view={navView}
+            {config}
+            bind:focusedDate={navFocused}
+            selected={ctx.date}
+            min={minDate}
+            max={maxDate}
+            onselect={pickPeriod}
+            ontitleclick={navView === "year" ? () => setNavView("multi-year") : undefined}
+          />
+        {/if}
+      </div>
     </Popup>
   {/snippet}
 </HookSlot>
