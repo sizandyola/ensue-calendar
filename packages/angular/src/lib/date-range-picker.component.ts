@@ -36,7 +36,7 @@ import {
   type RangePreset,
   type RangeValidity,
   type RangeValueFormat,
-} from "@ensue/calendar-web";
+} from "@ensue/calendar-web/api";
 import { injectCalendarBridge } from "./bridge";
 
 /** Value of the component: `{ start, end }`, or `[start, end]` with `valueFormat="tuple"`. */

@@ -1,5 +1,5 @@
 import { ApplicationRef, inject, Injector, NgZone, type EmbeddedViewRef, type TemplateRef } from "@angular/core";
-import type { RenderHook } from "@ensue/calendar-web";
+import type { RenderHook } from "@ensue/calendar-web/api";
 
 /**
  * Turn an `ng-template` into a core render hook (PRD §8.5, WR-5). The template is rendered as an embedded view

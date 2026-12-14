@@ -25,7 +25,7 @@ import {
   type RenderHook,
   type SchedulerEventMap,
   type SchedulerView,
-} from "@ensue/calendar-web";
+} from "@ensue/calendar-web/api";
 import { injectCalendarBridge } from "./bridge";
 import { createTemplateHook } from "./template-hook";
 import {

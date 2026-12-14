@@ -2,7 +2,7 @@
  * @ensue/calendar-angular — Angular components built on @ensue/calendar-web (PRD WR-2).
  * Components: date, date-range, time and date-time pickers and the scheduler (with ng-template directives).
  */
-import "@ensue/calendar-web";
+import "@ensue/calendar-web/api"; // styles are injected by provideEnsueCalendar (style-injector), not imported
 
 export { EnsueCalendarModule } from "./lib/ensue-calendar.module";
 export { EnsueDatePickerComponent } from "./lib/date-picker.component";
@@ -42,4 +42,4 @@ export { injectCalendarBridge } from "./lib/bridge";
 export type { CalendarBridge } from "./lib/bridge";
 export { createTemplateHook } from "./lib/template-hook";
 export { injectEnsueCalendarStyles } from "./lib/style-injector";
-export * from "@ensue/calendar-web";
+export * from "@ensue/calendar-web/api";

@@ -9,7 +9,7 @@ import type {
   EventHookContext,
   EventPopupContext,
   ToolbarContext,
-} from "@ensue/calendar-web";
+} from "@ensue/calendar-web/api";
 
 /** Template context: the hook context plus `$implicit` for `let-x` (PRD WR-5). */
 export type EnsueTemplateContext<C, I> = C & { $implicit: I };

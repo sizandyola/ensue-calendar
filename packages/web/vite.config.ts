@@ -8,6 +8,7 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(import.meta.dirname, "src/index.ts"),
+        api: resolve(import.meta.dirname, "src/api.ts"),
         presets: resolve(import.meta.dirname, "src/presets.ts"),
       },
       formats: ["es", "cjs"],
