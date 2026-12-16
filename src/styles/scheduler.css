@@ -1,4 +1,32 @@
 /* Scheduler events (PRD SC-4 – SC-6). Colour comes from --ec-event-color (event → category → accent). */
+/* Timed event spanning days (Syncfusion layout): start time | title + location, centred | end time. The title
+   keeps its width; the location gives way first and is cut with an ellipsis. */
+.ec-event-timed-span .ec-event-span-time {
+  flex: none;
+  min-width: 0;
+  white-space: nowrap;
+}
+.ec-event-timed-span .ec-event-span-main {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: var(--ec-space-1);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ec-event-timed-span .ec-event-title {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ec-event-timed-span .ec-event-location {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .ec-event {
   display: flex;
   align-items: center;

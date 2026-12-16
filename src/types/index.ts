@@ -210,6 +210,10 @@ export interface EnsueSchedulerElement extends EnsueCalendarElement {
   cell: RenderHook<CellHookContext> | null;
   dateHeader: RenderHook<DateHeaderContext> | null;
   cellPopup: RenderHook<CellPopupContext> | null;
+  /** Show the calendar icon before the date in the new-event popup (default `true`). */
+  showCellPopupIcon: boolean;
+  /** Replaces the date line of the new-event popup, e.g. `({ start }) => start.toDateString()`. */
+  cellPopupDateText: ((context: { start: Date; end: Date; allDay: boolean; view: SchedulerView }) => string) | null;
   eventPopup: RenderHook<EventPopupContext> | null;
   editor: RenderHook<EditorContext> | null;
   editorExtras: RenderHook<EditorExtrasContext> | null;

@@ -90,6 +90,10 @@ export class EnsueSchedulerComponent {
   readonly dateTimeFormat = input<string>();
   readonly eventRendered = input<((event: CalendarEvent, element: HTMLElement) => void) | null>(null);
   readonly confirmDelete = input<((event: CalendarEvent) => boolean | Promise<boolean>) | null>(null);
+  readonly showCellPopupIcon = input(true, { transform: booleanAttribute });
+  readonly cellPopupDateText = input<
+    ((context: { start: Date; end: Date; allDay: boolean; view: SchedulerView }) => string) | null
+  >(null);
   readonly theme = input<CalendarTheme>("auto");
   readonly locale = input<string>();
   readonly firstDayOfWeek = input<number | "locale">();
@@ -166,6 +170,8 @@ export class EnsueSchedulerComponent {
         dateTimeFormat: this.dateTimeFormat(),
         eventRendered: this.eventRendered(),
         confirmDelete: this.confirmDelete(),
+        showCellPopupIcon: this.showCellPopupIcon(),
+        cellPopupDateText: this.cellPopupDateText(),
         theme: this.theme(),
         locale: this.locale(),
         firstDayOfWeek: this.firstDayOfWeek(),

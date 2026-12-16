@@ -1,8 +1,9 @@
 <script lang="ts">
   /**
-   * Event editor dialog (PRD SC-8): required title (Save disabled when empty), start/end date-time pickers,
-   * all-day toggle (date-only pickers, inclusive end day), location, description, an `editorExtras` hook for
-   * consumer content (e.g. attachments), Save / Delete / Cancel. `editor` replaces the whole content.
+   * Event editor dialog (PRD SC-8): required title (Save disabled when empty), start, the all-day toggle, then the
+   * end only for timed events (like Syncfusion's editor in scout-web): an all-day event has a start day only and
+   * keeps its length in days. Location, description, an `editorExtras` hook for consumer content (e.g.
+   * attachments), Save / Delete / Cancel. `editor` replaces the whole content.
    */
   import "../../elements/date-picker";
   import "../../elements/date-time-picker";
@@ -11,7 +12,7 @@
   import type { RenderHook } from "../../types";
   import type { ResolvedCalendarConfig } from "../../lib/config";
   import { formatLabel } from "../../lib/config/labels";
-  import { addDays, addMinutes, startOfDay, withTime } from "../../lib/date/math";
+  import { addDays, addMinutes, diffInCalendarDays, startOfDay, withTime } from "../../lib/date/math";
   import type { CalendarEvent } from "../../lib/scheduler";
   import type { EditorContext, EditorExtrasContext } from "./context";
 
@@ -46,20 +47,22 @@
 
   const labels = $derived(config.labels);
   let draft = $state.raw<CalendarEvent | null>(null);
-  /** All-day end shown as the inclusive last day. */
-  let endDay = $state<Date | null>(null);
+  /** Days an all-day event covers; kept when its start day changes, as there is no end field for it. */
+  let allDayDays = $state(1);
+
+  /** Calendar days touched by `start` – `end` (exclusive end), at least 1. */
+  const daysCovered = (start: Date, end: Date) =>
+    Math.max(1, diffInCalendarDays(startOfDay(end > start ? addMinutes(end, -1) : start), startOfDay(start)) + 1);
 
   $effect(() => {
     if (open && event) {
       draft = { ...event };
-      endDay = event.allDay ? addDays(startOfDay(event.end), -1) : null;
+      allDayDays = daysCovered(event.start, event.end);
     }
   });
 
   const titleMissing = $derived(!draft?.title?.trim());
-  const endBeforeStart = $derived(
-    !!draft && (draft.allDay ? !!endDay && endDay < startOfDay(draft.start) : draft.end <= draft.start),
-  );
+  const endBeforeStart = $derived(!!draft && !draft.allDay && draft.end <= draft.start);
   const canSave = $derived(!!draft && !titleMissing && !endBeforeStart);
 
   function update(patch: Partial<CalendarEvent>) {
@@ -69,7 +72,7 @@
   function toggleAllDay(allDay: boolean) {
     if (!draft) return;
     if (allDay) {
-      endDay = startOfDay(draft.end > draft.start ? addMinutes(draft.end, -1) : draft.start);
+      allDayDays = daysCovered(draft.start, draft.end);
       update({ allDay, start: startOfDay(draft.start) });
     } else {
       const start = withTime(draft.start, new Date(2000, 0, 1, 9));
@@ -79,8 +82,10 @@
 
   function result(): CalendarEvent | null {
     if (!draft || !canSave) return null;
-    if (draft.allDay)
-      return { ...draft, start: startOfDay(draft.start), end: addDays(startOfDay(endDay ?? draft.start), 1) };
+    if (draft.allDay) {
+      const start = startOfDay(draft.start);
+      return { ...draft, start, end: addDays(start, allDayDays) };
+    }
     return { ...draft };
   }
 
@@ -126,58 +131,45 @@
               oninput={(e) => update({ title: e.currentTarget.value })}
             />
           </label>
+          <div class="ec-editor-field">
+            <span aria-hidden="true">{formatLabel(labels.start)}</span>
+            {#if draft!.allDay}
+              <ensue-date-picker
+                class="ec-editor-start"
+                label={formatLabel(labels.start)}
+                value={draft!.start}
+                onchange={(e: CustomEvent<{ value: Date | null }>) =>
+                  e.detail.value && update({ start: e.detail.value })}
+              ></ensue-date-picker>
+            {:else}
+              <ensue-date-time-picker
+                class="ec-editor-start"
+                label={formatLabel(labels.start)}
+                value={draft!.start}
+                {step}
+                {format}
+                onchange={(e: CustomEvent<{ value: Date | null }>) =>
+                  e.detail.value && update({ start: e.detail.value })}
+              ></ensue-date-time-picker>
+            {/if}
+          </div>
           <label class="ec-editor-check">
             <input type="checkbox" checked={!!draft!.allDay} onchange={(e) => toggleAllDay(e.currentTarget.checked)} />
             <span>{formatLabel(labels.allDay)}</span>
           </label>
-          <div class="ec-editor-row">
-            {#if draft!.allDay}
-              <div class="ec-editor-field">
-                <span aria-hidden="true">{formatLabel(labels.start)}</span>
-                <ensue-date-picker
-                  class="ec-editor-start"
-                  label={formatLabel(labels.start)}
-                  value={draft!.start}
-                  onchange={(e: CustomEvent<{ value: Date | null }>) =>
-                    e.detail.value && update({ start: e.detail.value })}
-                ></ensue-date-picker>
-              </div>
-              <div class="ec-editor-field">
-                <span aria-hidden="true">{formatLabel(labels.end)}</span>
-                <ensue-date-picker
-                  class="ec-editor-end"
-                  label={formatLabel(labels.end)}
-                  value={endDay}
-                  onchange={(e: CustomEvent<{ value: Date | null }>) => e.detail.value && (endDay = e.detail.value)}
-                ></ensue-date-picker>
-              </div>
-            {:else}
-              <div class="ec-editor-field">
-                <span aria-hidden="true">{formatLabel(labels.start)}</span>
-                <ensue-date-time-picker
-                  class="ec-editor-start"
-                  label={formatLabel(labels.start)}
-                  value={draft!.start}
-                  {step}
-                  {format}
-                  onchange={(e: CustomEvent<{ value: Date | null }>) =>
-                    e.detail.value && update({ start: e.detail.value })}
-                ></ensue-date-time-picker>
-              </div>
-              <div class="ec-editor-field">
-                <span aria-hidden="true">{formatLabel(labels.end)}</span>
-                <ensue-date-time-picker
-                  class="ec-editor-end"
-                  label={formatLabel(labels.end)}
-                  value={draft!.end}
-                  {step}
-                  {format}
-                  onchange={(e: CustomEvent<{ value: Date | null }>) =>
-                    e.detail.value && update({ end: e.detail.value })}
-                ></ensue-date-time-picker>
-              </div>
-            {/if}
-          </div>
+          {#if !draft!.allDay}
+            <div class="ec-editor-field">
+              <span aria-hidden="true">{formatLabel(labels.end)}</span>
+              <ensue-date-time-picker
+                class="ec-editor-end"
+                label={formatLabel(labels.end)}
+                value={draft!.end}
+                {step}
+                {format}
+                onchange={(e: CustomEvent<{ value: Date | null }>) => e.detail.value && update({ end: e.detail.value })}
+              ></ensue-date-time-picker>
+            </div>
+          {/if}
           {#if endBeforeStart}<p class="ec-editor-error" role="alert">{formatLabel(labels.endBeforeStart)}</p>{/if}
           <label class="ec-editor-field">
             <span>{formatLabel(labels.location)}</span>
@@ -239,11 +231,6 @@
     display: flex;
     align-items: center;
     gap: var(--ec-space-2);
-  }
-  .ec-editor-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--ec-space-3);
   }
   .ec-editor-error {
     margin: 0;

@@ -107,6 +107,12 @@ describe("host-proof layout rules", () => {
     expect(icon).toMatch(/stroke:\s*currentColor/);
   });
 
+  it("a disabled primary button keeps its text colour and fades as a whole (no grey text on the accent fill)", () => {
+    const rule = /\.ec-button-primary:disabled \{([^}]*)\}/.exec(source("src/styles/tokens.css"))![1];
+    expect(rule).toMatch(/color:\s*var\(--ec-color-on-accent\)/);
+    expect(rule).toMatch(/opacity:\s*0\.5/);
+  });
+
   it("lines of a timed event do not shrink, so a 30-minute event shows its title instead of squashing it", () => {
     expect(source("src/components/scheduler/TimeGridView.svelte")).toMatch(
       /\.ec-timed-event > :global\(\*\) \{\s*flex-shrink:\s*0;/,

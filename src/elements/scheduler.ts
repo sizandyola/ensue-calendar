@@ -78,6 +78,8 @@ export const Element = defineCalendarElement(tag, {
     dateHeader: fn,
     eventRendered: fn,
     cellPopup: fn,
+    cellPopupDateText: fn,
+    showCellPopupIcon: { type: "boolean", default: true },
     eventPopup: fn,
     editor: fn,
     editorExtras: fn,

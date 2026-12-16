@@ -51,6 +51,15 @@ interface CalendarEvent<T = unknown> {
 }
 ```
 
+**Bars of timed events over several days** (Month, all-day row) show the start time, the title and location in the
+middle, and the end time — the start only on the segment where the event starts, the end only where it ends. The
+title keeps its width; the location is cut with an ellipsis first.
+
+**New-event popup:** a title field, the (optional) calendar icon and a date line — `March 9, 2026 (All day)`,
+`March 9, 2026 - March 11, 2026 (All day)` or `March 9, 2026 (1:00 PM - 2:30 PM)` — then More details / Save, and a
+close button top-right. **Editor:** title, start, the all-day toggle, then the end for timed events only; an all-day
+event has a start day and keeps its length in days.
+
 Timed events crossing midnight are split across day columns; timed events longer than 24 h and all-day events go
 to the all-day row. A timed event from midnight to the next midnight stays timed (SC-11), also on DST days.
 
@@ -80,6 +89,8 @@ to the all-day row. A timed event from midnight to the next midnight stays timed
 | `blocked` | `blocked` (JSON) | `[]` | `{ start, end, label? }`: shaded, rejects create and drop. |
 | `dateTimeFormat` | `date-time-format` | global `dateTimeFormat` | Editor pickers, e.g. `MM/dd/yyyy hh:mm a`. |
 | `confirmDelete` | — | built-in dialog | `(event) => boolean \| Promise<boolean>` replaces the confirmation. |
+| `showCellPopupIcon` | `show-cell-popup-icon` | `true` | Calendar icon before the date in the new-event popup. |
+| `cellPopupDateText` | — | built-in | `({ start, end, allDay, view }) => string` replaces the new-event popup's date line. |
 | `eventRendered` | — | — | `(event, element) => void` to add classes/attributes. |
 | `theme`, `locale`, `labels` | same | | As for every element. |
 
@@ -105,7 +116,7 @@ this for you). Hooks re-run when their context changes.
 | Hook | Replaces | Context |
 |---|---|---|
 | `toolbar` | the toolbar | `{ view, date, title, views, previous(), next(), today(), setView(v), setDate(d) }` |
-| `cellPopup` | new-event quick popup | `{ start, end, allDay, view, save(title), openEditor(title?), close() }` |
+| `cellPopup` | new-event quick popup | `{ start, end, allDay, view, dateText, save(title), openEditor(title?), close() }` |
 | `eventPopup` | event quick popup (panel without padding, for a full-bleed header) | `{ event, timeText, readonly, edit(), delete(), close() }` — `timeText` includes the date for same-day events |
 | `editor` | the whole editor | `{ event, isNew, save(event), delete(), cancel() }` |
 | `editorExtras` | — (adds fields to the editor) | `{ event, isNew, update(patch) }` |

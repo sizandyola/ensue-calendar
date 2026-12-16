@@ -178,6 +178,11 @@
   background: var(--ec-color-accent);
   color: var(--ec-color-on-accent);
 }
+.ec-button-primary:disabled {
+  /* Faded as a whole: grey text on the accent fill read as a broken colour. */
+  color: var(--ec-color-on-accent);
+  opacity: 0.5;
+}
 .ec-button-primary:hover:not(:disabled) {
   background: var(--ec-color-accent-hover);
 }

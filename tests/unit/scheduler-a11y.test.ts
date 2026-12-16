@@ -56,7 +56,7 @@ describe("keyboard and screen reader (A11Y-1 – A11Y-4)", () => {
     expect((document.activeElement as HTMLElement).dataset.slot).toBe("2026-03-09T09:30");
     expect(document.activeElement).toHaveAccessibleName("Monday, March 9, 2026 9:30 AM");
     await press("Enter");
-    expect(el.querySelector(".ec-quick-popup")).toHaveTextContent("9:30 AM – 10:00 AM");
+    expect(el.querySelector(".ec-quick-popup")).toHaveTextContent("March 9, 2026 (9:30 AM - 10:00 AM)");
   });
 
   it("events are buttons named by title, time and location; toolbar title is a live region", async () => {

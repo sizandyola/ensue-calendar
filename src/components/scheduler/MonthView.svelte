@@ -9,6 +9,7 @@
   import {
     eventStyle,
     eventTimeText,
+    spanTimes,
     type CellHookContext,
     type DateHeaderContext,
     type EventHookContext,
@@ -306,6 +307,7 @@
                   class:ec-event-span={item.span > 1 || item.event.allDay}
                   class:ec-continues-before={item.continuesBefore}
                   class:ec-continues-after={item.continuesAfter}
+                  class:ec-event-timed-span={!!spanTimes(item.event, false, false, config)}
                   data-event-id={item.event.id}
                   style="{eventStyle(item.event, categories)}; width: calc({item.span} * 100% + {item.span -
                     1}px - 4px); top: {HEADER + item.row * CHIP}px"
@@ -322,6 +324,7 @@
                   <EventContent
                     compact
                     hook={eventHook}
+                    span={spanTimes(item.event, item.continuesBefore, item.continuesAfter, config)}
                     context={{
                       event: item.event,
                       view: "month",

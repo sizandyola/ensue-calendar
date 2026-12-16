@@ -2,6 +2,8 @@ import { flushSync, tick } from "svelte";
 import { fireEvent } from "@testing-library/svelte";
 import "../../src/elements/scheduler";
 import type { CalendarEvent } from "../../src/lib/scheduler";
+import { cellDateText } from "../../src/components/scheduler/context";
+import { resolveCalendarConfig } from "../../src/lib/config/defaults";
 
 type Sched = HTMLElement & Record<string, unknown>;
 const at = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min);
@@ -107,6 +109,38 @@ describe("quick popups (SC-7) and events (SC-10)", () => {
     expect(popup(el)).toBeNull();
   });
 
+  it("new-event popup: icon + date line, close button; icon and text are configurable (SC-7)", async () => {
+    const el = await create(`date="2026-03-11" view="month"`);
+    await fireEvent.click(q(el, '.ec-month-cell[data-date="2026-03-20"]'));
+    await settle();
+    const date = q(popup(el), ".ec-quick-cell-date");
+    expect(date).toHaveTextContent("March 20, 2026 (All day)");
+    expect(date.querySelector(".ec-icon")).not.toBeNull();
+    await fireEvent.click(button(popup(el), "Close"));
+    await settle();
+    expect(popup(el)).toBeNull();
+
+    el.showCellPopupIcon = false;
+    el.cellPopupDateText = (c: { start: Date; allDay: boolean }) => `${c.start.getDate()} / ${c.allDay}`;
+    await settle();
+    await fireEvent.click(q(el, '.ec-month-cell[data-date="2026-03-20"]'));
+    await settle();
+    expect(q(popup(el), ".ec-quick-cell-date")).toHaveTextContent("20 / true");
+    expect(q(popup(el), ".ec-quick-cell-date .ec-icon")).toBeNull();
+  });
+
+  it("new-event popup date line covers day ranges and times", () => {
+    const config = resolveCalendarConfig({});
+    expect(cellDateText(at(2026, 3, 9), at(2026, 3, 10), true, config)).toBe("March 9, 2026 (All day)");
+    expect(cellDateText(at(2026, 3, 9), at(2026, 3, 12), true, config)).toBe(
+      "March 9, 2026 - March 11, 2026 (All day)",
+    );
+    expect(cellDateText(at(2026, 3, 9, 13), at(2026, 3, 9, 14, 30), false, config)).toBe(
+      "March 9, 2026 (1:00 PM - 2:30 PM)",
+    );
+    expect(cellDateText(at(2026, 3, 9, 13), at(2026, 3, 10), false, config)).toBe("March 9, 2026 (1:00 PM - 12:00 AM)");
+  });
+
   it("cellclick can be cancelled too", async () => {
     const el = await create();
     el.addEventListener("cellclick", (e) => e.preventDefault());
@@ -171,20 +205,42 @@ describe("editor (SC-8) and delete confirmation (SC-9)", () => {
     expect(dialog(el, "ec-editor").open).toBe(false);
   });
 
-  it("all-day toggle switches to date pickers with an inclusive end day", async () => {
+  it("orders start, all-day toggle, end; all-day keeps a start date only (SC-8)", async () => {
     const el = await create();
     const onUpdate = listen(el, "updaterequest");
     const editor = await openEditorFor(el, 1);
+    // Timed: start, then the toggle, then the end below it.
+    const order = () =>
+      [...editor.querySelectorAll(".ec-editor-start, .ec-editor-check, .ec-editor-end")].map((n) =>
+        n.classList.contains("ec-editor-check") ? "allDay" : n.classList.contains("ec-editor-start") ? "start" : "end",
+      );
+    expect(order()).toEqual(["start", "allDay", "end"]);
+    expect(q(editor, ".ec-editor-start").tagName).toBe("ENSUE-DATE-TIME-PICKER");
     await fireEvent.click(q(editor, 'input[type="checkbox"]'));
     await settle();
-    expect(editor.querySelectorAll("ensue-date-picker")).toHaveLength(2);
-    expect(editor.querySelector("ensue-date-time-picker")).toBeNull();
+    // All day: a start date only, no end field.
+    expect(order()).toEqual(["start", "allDay"]);
+    expect(q(editor, ".ec-editor-start").tagName).toBe("ENSUE-DATE-PICKER");
+    expect(editor.querySelector(".ec-editor-end")).toBeNull();
     await fireEvent.click(button(editor, "Save"));
     expect(onUpdate.mock.calls[0][0].detail.event).toMatchObject({
       allDay: true,
       start: at(2026, 3, 11),
       end: at(2026, 3, 12),
     });
+  });
+
+  it("an all-day event keeps its length in days when its start moves (no end field)", async () => {
+    const el = await create(`date="2026-03-11"`, (e) => {
+      e.events = [{ id: 7, title: "Trip", start: at(2026, 3, 11), end: at(2026, 3, 14), allDay: true }];
+    });
+    const onUpdate = listen(el, "updaterequest");
+    const editor = await openEditorFor(el, 7);
+    const start = q<HTMLElement & { value: Date }>(editor, ".ec-editor-start");
+    start.dispatchEvent(new CustomEvent("change", { detail: { value: at(2026, 3, 16) }, bubbles: true }));
+    await settle();
+    await fireEvent.click(button(editor, "Save"));
+    expect(onUpdate.mock.calls[0][0].detail.event).toMatchObject({ start: at(2026, 3, 16), end: at(2026, 3, 19) });
   });
 
   it("delete from the popup asks for confirmation, then emits deleterequest", async () => {

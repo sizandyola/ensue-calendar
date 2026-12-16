@@ -15,6 +15,7 @@
   import { formatLabel } from "../../lib/config/labels";
   import { resolveConfig } from "../config.svelte";
   import {
+    cellDateText,
     eventDetailTimeText,
     eventStyle,
     eventTimeText,
@@ -77,6 +78,8 @@
     dateHeader: RenderHook<DateHeaderContext> | null;
     eventRendered: ((event: CalendarEvent, element: HTMLElement) => void) | null;
     cellPopup: RenderHook<CellPopupContext> | null;
+    showCellPopupIcon: boolean;
+    cellPopupDateText: ((context: { start: Date; end: Date; allDay: boolean; view: SchedulerView }) => string) | null;
     eventPopup: RenderHook<EventPopupContext> | null;
     editor: RenderHook<EditorContext> | null;
     editorExtras: RenderHook<EditorExtrasContext> | null;
@@ -342,6 +345,9 @@
           start: quick.start,
           end: quick.end,
           allDay: quick.allDay,
+          dateText:
+            props.cellPopupDateText?.({ start: quick.start, end: quick.end, allDay: quick.allDay, view }) ??
+            cellDateText(quick.start, quick.end, quick.allDay, config),
           save: (title: string) => {
             if (quick?.kind !== "cell" || !title.trim()) return;
             requestCreate(newEvent(quick.start, quick.end, quick.allDay, title.trim()));
@@ -500,8 +506,10 @@
     {#if quick?.kind === "cell" && cellPopupContext}
       <HookSlot hook={props.cellPopup} context={cellPopupContext}>
         {#snippet fallback(ctx)}
+          <!-- SC-7, like Syncfusion's: title, (calendar icon +) date line, actions; close button top-right. It comes
+               last in the DOM because the popup focuses its first focusable element, which should be the title. -->
           <form
-            class="ec-quick"
+            class="ec-quick ec-quick-cell"
             onsubmit={(e) => {
               e.preventDefault();
               ctx.save(quickTitle);
@@ -513,7 +521,9 @@
               placeholder={formatLabel(config.labels.addTitle)}
               bind:value={quickTitle}
             />
-            <p class="ec-quick-time">{eventTimeText(newEvent(ctx.start, ctx.end, ctx.allDay), config)}</p>
+            <p class="ec-quick-time ec-quick-cell-date">
+              {#if props.showCellPopupIcon}<Icon name="calendar" />{/if}<span>{ctx.dateText}</span>
+            </p>
             <div class="ec-popup-footer">
               <button type="button" class="ec-button" onclick={() => ctx.openEditor()}>
                 {formatLabel(config.labels.moreDetails)}
@@ -522,6 +532,14 @@
                 {formatLabel(config.labels.save)}
               </button>
             </div>
+            <button
+              type="button"
+              class="ec-button ec-button-icon ec-quick-close"
+              aria-label={formatLabel(config.labels.close)}
+              onclick={ctx.close}
+            >
+              <Icon name="close" />
+            </button>
           </form>
         {/snippet}
       </HookSlot>
@@ -717,6 +735,38 @@
     flex-direction: column;
     gap: var(--ec-space-3);
     padding: var(--ec-space-4);
+  }
+  /* New-event popup: room for the close button above the title, a bordered title field, spaced actions. */
+  .ec-quick-cell {
+    position: relative;
+    gap: var(--ec-space-4);
+    width: 18rem;
+    max-width: 100%;
+    padding: calc(var(--ec-space-4) * 2) var(--ec-space-2) var(--ec-space-2);
+  }
+  .ec-quick-cell .ec-quick-title {
+    border: 1px solid var(--ec-color-border);
+    border-radius: var(--ec-radius);
+    font-size: var(--ec-font-size-large);
+  }
+  .ec-quick-cell .ec-quick-title:focus {
+    border-color: var(--ec-color-accent);
+  }
+  .ec-quick-cell-date {
+    align-items: flex-start;
+    gap: var(--ec-space-3);
+    overflow-wrap: anywhere;
+  }
+  .ec-quick-cell-date :global(.ec-icon) {
+    flex: none;
+    width: 1.25em;
+    height: 1.25em;
+    color: var(--ec-color-text);
+  }
+  .ec-quick-close {
+    position: absolute;
+    top: 0;
+    right: 0;
   }
   .ec-quick-time,
   .ec-quick-location,

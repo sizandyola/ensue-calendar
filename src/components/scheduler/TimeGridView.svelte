@@ -10,6 +10,7 @@
   import {
     eventStyle,
     eventTimeText,
+    spanTimes,
     type CellHookContext,
     type DateHeaderContext,
     type EventHookContext,
@@ -337,6 +338,7 @@
           class="ec-event ec-event-span ec-allday-event"
           class:ec-continues-before={item.continuesBefore}
           class:ec-continues-after={item.continuesAfter}
+          class:ec-event-timed-span={!!spanTimes(item.event, false, false, config)}
           data-event-id={item.event.id}
           style="{eventStyle(
             item.event,
@@ -350,6 +352,7 @@
           <EventContent
             compact
             hook={eventHook}
+            span={spanTimes(item.event, item.continuesBefore, item.continuesAfter, config)}
             context={{
               event: item.event,
               view,

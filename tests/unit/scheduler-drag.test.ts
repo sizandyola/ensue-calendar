@@ -108,7 +108,7 @@ describe("drag and drop (SC-13)", () => {
     await drag(slot, [450, 26 * SLOT + 2], [450, 29 * SLOT + 2]);
     const onCreate = listen(el, "createrequest");
     const popup = el.querySelector(".ec-quick-popup")!;
-    expect(popup).toHaveTextContent("1:00 PM – 3:00 PM");
+    expect(popup).toHaveTextContent("March 12, 2026 (1:00 PM - 3:00 PM)");
     await fireEvent.input(popup.querySelector(".ec-quick-title")!, { target: { value: "Workshop" } });
     await fireEvent.submit(popup.querySelector("form")!);
     expect(onCreate.mock.calls[0][0].detail.event).toMatchObject({

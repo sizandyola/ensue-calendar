@@ -40,6 +40,8 @@ export interface DateHeaderContext {
 }
 import type { ResolvedCalendarConfig } from "../../lib/config";
 import { formatDate } from "../../lib/format/pattern";
+import { formatIntl } from "../../lib/format/intl";
+import { formatLabel } from "../../lib/config/labels";
 import { isSameDay } from "../../lib/date/math";
 
 /** Event colour: own colour → category colour → accent token. */
@@ -90,6 +92,41 @@ export function eventDetailTimeText(event: CalendarEvent, config: ResolvedCalend
   return `${formatDate(event.start, config.dateFormat, config.locale)} ${text}`;
 }
 
+/**
+ * Start / end times of a timed event that spans days, for its bar (Syncfusion layout): the start time on the segment
+ * where it starts, the end time on the one where it ends ("" elsewhere). `null` for all-day and same-day events.
+ */
+export function spanTimes(
+  event: CalendarEvent,
+  continuesBefore: boolean,
+  continuesAfter: boolean,
+  config: ResolvedCalendarConfig,
+): { start: string; end: string } | null {
+  if (event.allDay || isSameDay(event.start, new Date(event.end.getTime() - 1))) return null;
+  return {
+    start: continuesBefore ? "" : formatDate(event.start, config.timeFormat, config.locale),
+    end: continuesAfter ? "" : formatDate(event.end, config.timeFormat, config.locale),
+  };
+}
+
+/**
+ * Date line of the new-event popup (SC-7), like Syncfusion's: "December 15, 2026 (All day)",
+ * "December 15, 2026 - December 17, 2026 (All day)" or "December 15, 2026 (1:00 AM - 2:00 AM)". `end` is exclusive.
+ */
+export function cellDateText(start: Date, end: Date, allDay: boolean, config: ResolvedCalendarConfig): string {
+  const long = (d: Date) => formatIntl(d, { dateStyle: "long" }, config.locale);
+  const time = (d: Date) => formatDate(d, config.timeFormat, config.locale);
+  if (allDay) {
+    const last = end > start ? new Date(end.getTime() - 1) : start;
+    const days = isSameDay(start, last) ? long(start) : `${long(start)} - ${long(last)}`;
+    return `${days} (${formatLabel(config.labels.allDay)})`;
+  }
+  const last = new Date(end.getTime() - 1);
+  return isSameDay(start, last)
+    ? `${long(start)} (${time(start)} - ${time(end)})`
+    : `${long(start)} ${time(start)} - ${long(end)} ${time(end)}`;
+}
+
 /** "HH:mm" or Date → minutes after midnight. */
 export function toMinutes(value: unknown, fallback: number): number {
   if (value instanceof Date) return value.getHours() * 60 + value.getMinutes();
@@ -126,6 +163,8 @@ export interface CellPopupContext {
   start: Date;
   end: Date;
   allDay: boolean;
+  /** The popup's date line: `cellPopupDateText` if given, else the built-in text (`cellDateText`). */
+  dateText: string;
   /** Emit `createrequest` for a new event with this title. */
   save: (title: string) => void;
   /** Open the full editor for a new event. */

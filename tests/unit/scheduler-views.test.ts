@@ -262,6 +262,28 @@ describe("month view (SC-4, SC-14)", () => {
     expect(title(el)).toBe("Friday, March 20, 2026");
   });
 
+  it("a timed event over several days: start time, title + location in the middle, end time (SC-3)", async () => {
+    const el = await create(`date="2026-03-11" view="month"`, (e) => {
+      e.events = [
+        { id: "s", title: "Trip", location: "Far away", start: at(2026, 3, 13, 22), end: at(2026, 3, 16, 2, 30) },
+      ];
+    });
+    const bars = [...el.querySelectorAll<HTMLElement>('.ec-month-event[data-event-id="s"]')];
+    expect(bars).toHaveLength(2); // Fri–Sat, then Sun–Mon
+    for (const bar of bars) {
+      expect(bar).toHaveClass("ec-event-timed-span");
+      expect(bar.querySelector(".ec-event-span-main .ec-event-title")).toHaveTextContent("Trip");
+      expect(bar.querySelector(".ec-event-span-main .ec-event-location")).toHaveTextContent("Far away");
+    }
+    const times = (b: HTMLElement) => [...b.querySelectorAll(".ec-event-span-time")].map((t) => t.textContent!.trim());
+    expect(times(bars[0])).toEqual(["10:00 PM", ""]); // continues into next week
+    expect(times(bars[1])).toEqual(["", "2:30 AM"]);
+    // Same-day timed events keep the "time title" chip.
+    el.events = [{ id: "d", title: "Call", start: at(2026, 3, 13, 9), end: at(2026, 3, 13, 10) }];
+    await settle();
+    expect(el.querySelector('[data-event-id="d"]')).not.toHaveClass("ec-event-timed-span");
+  });
+
   it("names each weekday in full and labels the 1st of a month with its name (SC-3)", async () => {
     const el = await create(`date="2026-03-11" view="month"`);
     expect(el.querySelector(".ec-month-weekday .ec-weekday-long")).toHaveTextContent("Sunday");
