@@ -107,6 +107,24 @@ describe("host-proof layout rules", () => {
     expect(icon).toMatch(/stroke:\s*currentColor/);
   });
 
+  it('agenda like Syncfusion: date at the start of its column, "Title, location" with a visual-only comma', () => {
+    const css = source("src/components/scheduler/AgendaView.svelte");
+    expect(css).toMatch(/\.ec-agenda-date-button \{[^}]*align-items: flex-start/);
+    expect(css).toMatch(/\.ec-event-title:has\(~ \.ec-event-location\)::after\) \{\s*content: "," \/ "";/);
+  });
+
+  it("headings keep the calendar font, whatever font the host gives h1-h6", () => {
+    expect(source("src/styles/tokens.css")).toMatch(
+      /\.ec-root :is\(h1, h2, h3, h4, h5, h6\) \{\s*font-family: inherit;/,
+    );
+  });
+
+  it("week/day header and all-day rows reserve the body's scrollbar space, so columns line up", () => {
+    const css = source("src/components/scheduler/TimeGridView.svelte");
+    expect(css).toMatch(/\.ec-timegrid-scroll \{[^}]*scrollbar-gutter: stable/);
+    expect(css).toMatch(/\.ec-timegrid-head,\s*\.ec-timegrid-allday \{[^}]*scrollbar-gutter: stable/);
+  });
+
   it("one text-field style (.ec-input, with focus ring) for the editor and the new-event popup", () => {
     const css = source("src/styles/tokens.css");
     expect(css).toMatch(/\.ec-input \{[^}]*border: 1px solid var\(--ec-color-border-strong\)/);

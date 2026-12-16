@@ -17,3 +17,7 @@ Scheduler, for scout-web:
 - Week/Day: fixed 80px time column (`--ec-timegrid-gutter-width`).
 - Agenda: per-day times of events over several days, e.g. "1:00 AM - 12:00 AM (Day 1/3)", "All day (Day 2/3)"
   (new label `dayOfSpan`).
+- Agenda spacing and alignment like Syncfusion ("Title, location", date at the start of its column).
+- Headings inside the calendar keep its font (hosts often give h1-h6 a heading font).
+- Week/Day header and all-day rows reserve the body's scrollbar space, so columns line up.
+- New option `highlightWorkHours` (default `true`): `false` turns off the shading outside work hours.

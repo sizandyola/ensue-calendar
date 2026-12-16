@@ -119,19 +119,21 @@
   /* Syncfusion layout (SC-6): a narrow date column, then the day's events, each underlined. */
   .ec-agenda-day {
     display: grid;
-    grid-template-columns: 64px 1fr;
+    grid-template-columns: 60px 1fr;
     gap: var(--ec-space-2);
   }
+  /* Date at the start of its column, level with the top of the day's first event. */
   .ec-agenda-date {
     margin: 0;
-    padding-top: var(--ec-space-2);
+    padding-top: calc(var(--ec-space-2) + 2px);
+    padding-inline-start: var(--ec-space-3);
     font-size: var(--ec-font-size);
     font-weight: 400;
   }
   .ec-agenda-date-button {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     width: 100%;
     padding: 0;
     border: 0;
@@ -145,7 +147,7 @@
     line-height: 1.3;
   }
   .ec-agenda-weekday {
-    font-size: var(--ec-font-size-small);
+    font-size: calc(var(--ec-font-size) - 1px);
   }
   .ec-today .ec-agenda-date-button {
     color: var(--ec-color-today);
@@ -162,7 +164,7 @@
     column-gap: var(--ec-space-2);
     row-gap: 2px;
     width: 100%;
-    padding: var(--ec-space-1) var(--ec-space-2);
+    padding: var(--ec-space-3) var(--ec-space-2);
     border: 0;
     border-inline-start: 3px solid var(--ec-event-color);
     border-radius: 0;
@@ -179,8 +181,13 @@
     font-size: var(--ec-font-size);
     font-weight: 400;
   }
+  /* "Title, location" as Syncfusion wrote it; the comma is visual only (the name already has a separator). */
+  .ec-agenda-event :global(.ec-event-title:has(~ .ec-event-location)::after) {
+    content: "," / "";
+  }
   .ec-agenda-event :global(.ec-event-location) {
     order: 1;
+    color: color-mix(in srgb, var(--ec-color-text) 50%, var(--ec-color-text-muted));
     font-size: var(--ec-font-size-small);
   }
   .ec-agenda-event :global(.ec-event-time) {

@@ -58,6 +58,7 @@ export const Element = defineCalendarElement(tag, {
     startHour: { type: "number", default: 0, coerce: intIn(0, 23, 0) } as PropSpec<number>,
     endHour: { type: "number", default: 24, coerce: intIn(1, 24, 24) } as PropSpec<number>,
     workHours: { type: "json", default: { start: "09:00", end: "18:00" } } as PropSpec<{ start: string; end: string }>,
+    highlightWorkHours: { type: "boolean", default: true },
     timeScale: {
       type: "json",
       default: { interval: 60, slotCount: 2 },

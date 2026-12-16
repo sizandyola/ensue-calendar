@@ -133,6 +133,11 @@
   border: 0;
 }
 
+/* Headings (agenda dates, editor and popup titles) keep the calendar font: hosts often give h1-h6 a heading font (TH-3). */
+.ec-root :is(h1, h2, h3, h4, h5, h6) {
+  font-family: inherit;
+}
+
 /* fill/stroke in CSS, not only as SVG attributes: hosts often set `svg { fill: currentColor }`, which beats the
    attributes and fills the outline icons (TH-3). */
 .ec-icon {

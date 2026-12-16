@@ -319,6 +319,15 @@ describe("day / week / work week views (SC-5, SC-14, SC-16)", () => {
     expect(el.querySelector('[data-slot="2026-03-11T16:00"]')).not.toHaveClass("ec-work-hour");
   });
 
+  it("highlightWorkHours false: no shading, every slot plain (weekends too)", async () => {
+    const el = await create(`date="2026-03-11" view="week"`, (e) => {
+      e.highlightWorkHours = false;
+    });
+    expect(el.querySelector('[data-slot="2026-03-11T06:00"]')).toHaveClass("ec-work-hour");
+    expect(el.querySelector('[data-slot="2026-03-14T12:00"]')).toHaveClass("ec-work-hour"); // Saturday
+    expect(el.querySelectorAll(".ec-timegrid-slot:not(.ec-work-hour)")).toHaveLength(0);
+  });
+
   it("work week uses work-days; week can hide weekends; week numbers in the header", async () => {
     const el = await create(`date="2026-03-11" view="workWeek" work-days="0,1,2,3" show-week-number`);
     expect(el.querySelectorAll(".ec-timegrid-dayhead")).toHaveLength(4);

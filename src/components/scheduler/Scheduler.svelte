@@ -65,6 +65,7 @@
     startHour: number;
     endHour: number;
     workHours: { start: string; end: string };
+    highlightWorkHours: boolean;
     timeScale: { interval: number; slotCount: number };
     agendaDays: number;
     height: string;
@@ -471,6 +472,7 @@
         {workStart}
         {workEnd}
         workDays={props.workDays}
+        highlightWorkHours={props.highlightWorkHours ?? true}
         interval={props.timeScale?.interval ?? 60}
         slotCount={props.timeScale?.slotCount ?? 2}
         showWeekNumber={props.showWeekNumber}

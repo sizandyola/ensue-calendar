@@ -192,6 +192,8 @@ export interface EnsueSchedulerElement extends EnsueCalendarElement {
   startHour: number;
   endHour: number;
   workHours: { start: string; end: string };
+  /** Week/Day: shade the time outside work hours and work days (default true). Work hours still set the first scroll. */
+  highlightWorkHours: boolean;
   timeScale: { interval: number; slotCount: number };
   agendaDays: number;
   /** CSS height, default `100%` (min 480px). */

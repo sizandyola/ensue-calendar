@@ -77,6 +77,8 @@ export class EnsueSchedulerComponent {
   readonly startHour = input(0);
   readonly endHour = input(24);
   readonly workHours = input<{ start: string; end: string }>({ start: "09:00", end: "18:00" });
+  /** Shade the time outside work hours in Week/Day (default true). */
+  readonly highlightWorkHours = input(true, { transform: booleanAttribute });
   readonly timeScale = input<{ interval: number; slotCount: number }>({ interval: 60, slotCount: 2 });
   readonly agendaDays = input(7);
   readonly height = input("100%");
@@ -157,6 +159,7 @@ export class EnsueSchedulerComponent {
         startHour: this.startHour(),
         endHour: this.endHour(),
         workHours: this.workHours(),
+        highlightWorkHours: this.highlightWorkHours(),
         timeScale: this.timeScale(),
         agendaDays: this.agendaDays(),
         height: "100%",

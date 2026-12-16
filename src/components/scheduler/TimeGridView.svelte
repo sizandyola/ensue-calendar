@@ -47,6 +47,7 @@
     workStart = 540,
     workEnd = 1080,
     workDays = [1, 2, 3, 4, 5],
+    highlightWorkHours = true,
     interval = 60,
     slotCount = 2,
     showWeekNumber = false,
@@ -76,6 +77,8 @@
     workStart?: number;
     workEnd?: number;
     workDays?: readonly number[];
+    /** Shade the slots outside work hours (SC-16); off = every slot plain. */
+    highlightWorkHours?: boolean;
     /** Minutes per labelled row and slots per row (SC-16 timeScale). */
     interval?: number;
     slotCount?: number;
@@ -391,7 +394,7 @@
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <div
                 class="ec-timegrid-slot"
-                class:ec-work-hour={isWorkSlot(day, m)}
+                class:ec-work-hour={!highlightWorkHours || isWorkSlot(day, m)}
                 class:ec-slot-major={i % Math.max(1, slotCount) === 0}
                 role="button"
                 tabindex={slotKey(day, m) === tabStopSlot ? 0 : -1}
@@ -577,6 +580,13 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  /* The header and all-day rows keep the same space as the body's scrollbar, so their columns line up with it. */
+  .ec-timegrid-head,
+  .ec-timegrid-allday {
+    overflow: hidden;
+    scrollbar-gutter: stable;
   }
   .ec-timegrid-body {
     position: relative;

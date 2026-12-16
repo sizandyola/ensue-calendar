@@ -83,6 +83,7 @@ to the all-day row. A timed event from midnight to the next midnight stays timed
 | `categories` | `categories` (JSON) | `[]` | `{ id, label, color }`. |
 | `startHour`, `endHour` | `start-hour`, `end-hour` | `0`, `24` | Visible hours in Day/Week. |
 | `workHours` | `work-hours` (JSON) | `{"start":"09:00","end":"18:00"}` | Shaded business hours; the grid scrolls to the start. |
+| `highlightWorkHours` | `highlight-work-hours` | `true` | Shade the time outside work hours and work days in Week/Day; `false` keeps every slot plain (the grid still scrolls to the work start). |
 | `timeScale` | `time-scale` (JSON) | `{"interval":60,"slotCount":2}` | Minutes per labelled row and slots per row. |
 | `agendaDays` | `agenda-days` | `7` | |
 | `height` | `height` | `100%` | Fill the container (min 480 px) or a fixed CSS height. |
