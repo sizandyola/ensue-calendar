@@ -242,6 +242,21 @@
   color: var(--ec-color-text-disabled);
   cursor: not-allowed;
 }
+/* Text field of the editor and the new-event popup: one style for both. */
+.ec-input {
+  padding: var(--ec-space-2);
+  border: 1px solid var(--ec-color-border-strong);
+  border-radius: var(--ec-radius);
+  background: var(--ec-color-surface);
+  color: var(--ec-color-text);
+  font: inherit;
+  font-size: var(--ec-font-size);
+}
+.ec-input:focus-visible {
+  outline: none;
+  border-color: var(--ec-color-focus);
+  box-shadow: 0 0 0 1px var(--ec-color-focus);
+}
 .ec-popup-footer {
   display: flex;
   align-items: center;

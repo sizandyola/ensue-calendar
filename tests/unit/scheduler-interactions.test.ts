@@ -113,6 +113,8 @@ describe("quick popups (SC-7) and events (SC-10)", () => {
     const el = await create(`date="2026-03-11" view="month"`);
     await fireEvent.click(q(el, '.ec-month-cell[data-date="2026-03-20"]'));
     await settle();
+    // The title field shares the editor's input style.
+    expect(q(popup(el), ".ec-quick-title")).toHaveClass("ec-input");
     const date = q(popup(el), ".ec-quick-cell-date");
     expect(date).toHaveTextContent("March 20, 2026 (All day)");
     expect(date.querySelector(".ec-icon")).not.toBeNull();

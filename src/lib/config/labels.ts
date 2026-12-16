@@ -73,6 +73,8 @@ export interface CalendarLabels {
   viewAgenda: Label;
   allDay: Label;
   moreEvents: Label;
+  /** Agenda: which day of an event over several days, e.g. "Day 2/3". */
+  dayOfSpan: Label;
   noEvents: Label;
   newEvent: Label;
   title: Label;
@@ -152,6 +154,7 @@ export const DEFAULT_LABELS: CalendarLabels = {
   viewAgenda: "Agenda",
   allDay: "All day",
   moreEvents: { one: "+{n} more", other: "+{n} more" },
+  dayOfSpan: "Day {n}/{total}",
   noEvents: "No events",
   newEvent: "New event",
   title: "Title",

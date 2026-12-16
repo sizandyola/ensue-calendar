@@ -11,3 +11,9 @@ Scheduler, for scout-web:
   `dateText` in the `cellPopup` context.
 - Editor: start, the all-day toggle, then the end for timed events only; all-day events keep their length in days.
 - A disabled primary button keeps white text and fades (was grey text on the accent fill).
+- One text-field style (`.ec-input`, the editor's) for the editor and the new-event popup; full-width start/end
+  pickers in the editor.
+- Toolbar title like Syncfusion's: "December 13 - 19, 2026", "December 14, 2026" (Day view).
+- Week/Day: fixed 80px time column (`--ec-timegrid-gutter-width`).
+- Agenda: per-day times of events over several days, e.g. "1:00 AM - 12:00 AM (Day 1/3)", "All day (Day 2/3)"
+  (new label `dayOfSpan`).

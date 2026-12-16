@@ -127,12 +127,14 @@
     const first = range.days[0];
     const last = range.days[range.days.length - 1];
     if (view === "month") return formatIntl(date, { month: "long", year: "numeric" }, config.locale);
-    if (view === "day") return formatIntl(first, { dateStyle: "full" }, config.locale);
-    if (isSameDay(first, last)) return formatIntl(first, { dateStyle: "long" }, config.locale);
-    const fmt = new Intl.DateTimeFormat(config.locale, { month: "short", day: "numeric", year: "numeric" });
-    return typeof fmt.formatRange === "function"
-      ? fmt.formatRange(first, last)
-      : `${fmt.format(first)} – ${fmt.format(last)}`;
+    // Syncfusion style (SC-1): "December 14, 2026", "December 13 - 19, 2026", "December 27, 2026 - January 2, 2027".
+    if (view === "day" || isSameDay(first, last)) return formatIntl(first, { dateStyle: "long" }, config.locale);
+    const fmt = new Intl.DateTimeFormat(config.locale, { month: "long", day: "numeric", year: "numeric" });
+    const text =
+      typeof fmt.formatRange === "function"
+        ? fmt.formatRange(first, last)
+        : `${fmt.format(first)} – ${fmt.format(last)}`;
+    return text.replace(/\s*[–—]\s*/g, " - ");
   });
 
   // ── navigation (SC-1, SC-10, SC-19) ────────────────────────────────────────
@@ -516,7 +518,7 @@
             }}
           >
             <input
-              class="ec-quick-title"
+              class="ec-input ec-quick-title"
               aria-label={formatLabel(config.labels.title)}
               placeholder={formatLabel(config.labels.addTitle)}
               bind:value={quickTitle}
@@ -684,16 +686,6 @@
     padding: var(--ec-space-1);
     list-style: none;
   }
-  .ec-quick-title {
-    padding: var(--ec-space-2);
-    border: 0;
-    border-bottom: 2px solid var(--ec-color-accent);
-    background: transparent;
-    color: var(--ec-color-text);
-    font: inherit;
-    font-size: var(--ec-font-size-large);
-    outline: none;
-  }
   /* Event popup: full-bleed coloured header, so the panel drops its padding (templates get the bare panel too). */
   :global(.ec-popup-panel.ec-quick-popup.ec-quick-popup-event) {
     padding: 0;
@@ -743,14 +735,6 @@
     width: 18rem;
     max-width: 100%;
     padding: calc(var(--ec-space-4) * 2) var(--ec-space-2) var(--ec-space-2);
-  }
-  .ec-quick-cell .ec-quick-title {
-    border: 1px solid var(--ec-color-border);
-    border-radius: var(--ec-radius);
-    font-size: var(--ec-font-size-large);
-  }
-  .ec-quick-cell .ec-quick-title:focus {
-    border-color: var(--ec-color-accent);
   }
   .ec-quick-cell-date {
     align-items: flex-start;

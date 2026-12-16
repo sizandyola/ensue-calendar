@@ -496,10 +496,10 @@
   .ec-timegrid-allday,
   .ec-timegrid-body {
     display: grid;
-    grid-template-columns: 64px 1fr;
+    grid-template-columns: var(--ec-timegrid-gutter-width, 80px) 1fr;
   }
   .ec-timegrid-head {
-    grid-template-columns: 64px repeat(var(--ec-days), 1fr);
+    grid-template-columns: var(--ec-timegrid-gutter-width, 80px) repeat(var(--ec-days), 1fr);
     border-bottom: 1px solid var(--ec-color-border);
   }
   .ec-timegrid-gutter {

@@ -2,7 +2,7 @@
   /** Agenda view (PRD SC-6): events grouped by day for a configurable span; empty state. */
   import HookSlot from "../ui/HookSlot.svelte";
   import EventContent from "./EventContent.svelte";
-  import { eventStyle, eventTimeText, type DateHeaderContext, type EventHookContext } from "./context";
+  import { agendaTimeText, eventStyle, type DateHeaderContext, type EventHookContext } from "./context";
   import type { RenderHook } from "../../types";
   import type { ResolvedCalendarConfig } from "../../lib/config";
   import { formatLabel } from "../../lib/config/labels";
@@ -83,7 +83,7 @@
                     context={{
                       event,
                       view: "agenda",
-                      timeText: eventTimeText(event, config),
+                      timeText: agendaTimeText(event, group.day, config),
                       start: event.start,
                       end: event.end,
                     }}

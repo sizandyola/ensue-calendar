@@ -42,7 +42,7 @@ import type { ResolvedCalendarConfig } from "../../lib/config";
 import { formatDate } from "../../lib/format/pattern";
 import { formatIntl } from "../../lib/format/intl";
 import { formatLabel } from "../../lib/config/labels";
-import { isSameDay } from "../../lib/date/math";
+import { addDays, diffInCalendarDays, isSameDay, startOfDay } from "../../lib/date/math";
 
 /** Event colour: own colour → category colour → accent token. */
 export function eventColor(event: CalendarEvent, categories: readonly EventCategory[]): string {
@@ -90,6 +90,26 @@ export function eventDetailTimeText(event: CalendarEvent, config: ResolvedCalend
   const text = eventTimeText(event, config);
   if (event.allDay || !isSameDay(event.start, event.end)) return text;
   return `${formatDate(event.start, config.dateFormat, config.locale)} ${text}`;
+}
+
+/**
+ * Agenda time of an event on one of its days (Syncfusion style, SC-6): "1:00 AM - 6:30 AM" for a one-day event; for
+ * one over several days the part of that day plus "(Day 2/3)": "1:00 AM - 12:00 AM (Day 1/3)", "All day (Day 2/3)",
+ * "12:00 AM - 2:00 AM (Day 3/3)".
+ */
+export function agendaTimeText(event: CalendarEvent, day: Date, config: ResolvedCalendarConfig): string {
+  const t = (d: Date) => formatDate(d, config.timeFormat, config.locale);
+  const allDay = formatLabel(config.labels.allDay);
+  const dayStart = startOfDay(day);
+  const first = startOfDay(event.start);
+  const last = startOfDay(new Date(Math.max(event.start.getTime(), event.end.getTime() - 1)));
+  const total = diffInCalendarDays(last, first) + 1;
+  if (total <= 1) return event.allDay ? allDay : `${t(event.start)} - ${t(event.end)}`;
+  const n = diffInCalendarDays(dayStart, first) + 1;
+  let part = allDay;
+  if (!event.allDay && n === 1) part = `${t(event.start)} - ${t(addDays(dayStart, 1))}`;
+  else if (!event.allDay && n === total) part = `${t(dayStart)} - ${t(event.end)}`;
+  return `${part} (${formatLabel(config.labels.dayOfSpan, { n, total })})`;
 }
 
 /**

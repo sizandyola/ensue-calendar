@@ -227,6 +227,15 @@
     color: var(--ec-color-text-muted);
     font-size: var(--ec-font-size-small);
   }
+  /* Start / end pickers take the full width, like the other fields. */
+  .ec-editor-field > :is(ensue-date-picker, ensue-date-time-picker) {
+    display: block;
+    width: 100%;
+  }
+  .ec-editor-field > :is(ensue-date-picker, ensue-date-time-picker) > :global(.ec-root) {
+    display: block;
+    width: 100%;
+  }
   .ec-editor-check {
     display: flex;
     align-items: center;
@@ -235,20 +244,6 @@
   .ec-editor-error {
     margin: 0;
     color: var(--ec-color-danger);
-  }
-  .ec-input {
-    padding: var(--ec-space-2);
-    border: 1px solid var(--ec-color-border-strong);
-    border-radius: var(--ec-radius);
-    background: var(--ec-color-surface);
-    color: var(--ec-color-text);
-    font: inherit;
-    font-size: var(--ec-font-size);
-  }
-  .ec-input:focus-visible {
-    outline: none;
-    border-color: var(--ec-color-focus);
-    box-shadow: 0 0 0 1px var(--ec-color-focus);
   }
   .ec-spacer {
     flex: 1;

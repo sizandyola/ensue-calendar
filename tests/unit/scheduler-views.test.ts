@@ -42,7 +42,7 @@ describe("<ensue-scheduler> shell and toolbar (SC-1, SC-2, SC-12)", () => {
   it("defaults to the week view of the given date, filling its container", async () => {
     const el = await create();
     expect(el.querySelector(".ec-scheduler")).toHaveAttribute("data-view", "week");
-    expect(title(el)).toBe("Mar 8 – 14, 2026");
+    expect(title(el)).toBe("March 8 - 14, 2026");
     expect(el.querySelector<HTMLElement>(".ec-scheduler")!.style.height).toBe("100%");
     el.setAttribute("height", "600px");
     await settle();
@@ -64,11 +64,11 @@ describe("<ensue-scheduler> shell and toolbar (SC-1, SC-2, SC-12)", () => {
   });
 
   it.each([
-    ["day", "Wednesday, March 11, 2026", "Thursday, March 12, 2026", "Tuesday, March 10, 2026"],
-    ["week", "Mar 8 – 14, 2026", "Mar 15 – 21, 2026", "Mar 1 – 7, 2026"],
-    ["workWeek", "Mar 9 – 13, 2026", "Mar 16 – 20, 2026", "Mar 2 – 6, 2026"],
+    ["day", "March 11, 2026", "March 12, 2026", "March 10, 2026"],
+    ["week", "March 8 - 14, 2026", "March 15 - 21, 2026", "March 1 - 7, 2026"],
+    ["workWeek", "March 9 - 13, 2026", "March 16 - 20, 2026", "March 2 - 6, 2026"],
     ["month", "March 2026", "April 2026", "February 2026"],
-    ["agenda", "Mar 11 – 17, 2026", "Mar 18 – 24, 2026", "Mar 4 – 10, 2026"],
+    ["agenda", "March 11 - 17, 2026", "March 18 - 24, 2026", "March 4 - 10, 2026"],
   ])("%s: previous / next / Today navigation and events", async (view, current, next, previous) => {
     const onDate = vi.fn();
     const onRange = vi.fn();
@@ -105,7 +105,7 @@ describe("<ensue-scheduler> shell and toolbar (SC-1, SC-2, SC-12)", () => {
     el.goToDate(at(2027, 1, 5));
     el.changeView("day");
     await settle();
-    expect(title(el)).toBe("Tuesday, January 5, 2027");
+    expect(title(el)).toBe("January 5, 2027");
   });
 
   it("title opens a date navigator popup", async () => {
@@ -116,7 +116,7 @@ describe("<ensue-scheduler> shell and toolbar (SC-1, SC-2, SC-12)", () => {
     expect(grid).toHaveAccessibleName("March 2026");
     await fireEvent.click(grid.querySelector('button[data-date="2026-03-25"]')!);
     await settle();
-    expect(title(el)).toBe("Mar 22 – 28, 2026");
+    expect(title(el)).toBe("March 22 - 28, 2026");
     expect(el.querySelector(".ec-popup")).toBeNull();
   });
 
@@ -150,7 +150,7 @@ describe("<ensue-scheduler> shell and toolbar (SC-1, SC-2, SC-12)", () => {
     // picking a day navigates the scheduler and closes the navigator
     await fireEvent.click(popup().querySelector('button[data-date="2028-07-12"]')!);
     await settle();
-    expect(title(el)).toBe("Jul 9 – 15, 2028");
+    expect(title(el)).toBe("July 9 - 15, 2028");
     expect(el.querySelector(".ec-popup")).toBeNull();
   });
 
@@ -190,10 +190,10 @@ describe("<ensue-scheduler> shell and toolbar (SC-1, SC-2, SC-12)", () => {
       };
     });
     expect(el.querySelector("[role=toolbar]")).toBeNull();
-    expect(el.querySelector(".my-next")).toHaveTextContent("Mar 8 – 14, 2026 →");
+    expect(el.querySelector(".my-next")).toHaveTextContent("March 8 - 14, 2026 →");
     await fireEvent.click(el.querySelector(".my-next")!);
     await settle();
-    expect(el.querySelector(".my-next")).toHaveTextContent("Mar 15 – 21, 2026 →");
+    expect(el.querySelector(".my-next")).toHaveTextContent("March 15 - 21, 2026 →");
   });
 
   it("min-date / max-date disable navigation beyond the bounds (SC-19)", async () => {
@@ -259,7 +259,7 @@ describe("month view (SC-4, SC-14)", () => {
     await fireEvent.click(el.querySelector('.ec-month-cell[data-date="2026-03-20"] .ec-month-date')!);
     await settle();
     expect(el.view).toBe("day");
-    expect(title(el)).toBe("Friday, March 20, 2026");
+    expect(title(el)).toBe("March 20, 2026");
   });
 
   it("a timed event over several days: start time, title + location in the middle, end time (SC-3)", async () => {
@@ -348,7 +348,7 @@ describe("day / week / work week views (SC-5, SC-14, SC-16)", () => {
     await fireEvent.click(el.querySelectorAll<HTMLButtonElement>(".ec-timegrid-date")[5]);
     await settle();
     expect(el.view).toBe("day");
-    expect(title(el)).toBe("Friday, March 13, 2026");
+    expect(title(el)).toBe("March 13, 2026");
   });
 
   it("shows the current-time line only in today's column", async () => {
@@ -380,6 +380,23 @@ describe("agenda view (SC-6)", () => {
     el.date = at(2030, 1, 1);
     await settle();
     expect(el.querySelector(".ec-agenda-empty")).toHaveTextContent("No events");
+  });
+});
+
+describe("agenda times of events over several days (SC-6)", () => {
+  it("shows each day's part with Day n/total, like Syncfusion", async () => {
+    const el = await create(`date="2026-03-11" view="agenda" agenda-days="5"`, (e) => {
+      e.events = [
+        { id: "m", title: "Server", start: at(2026, 3, 11, 1), end: at(2026, 3, 13, 2) },
+        { id: "a", title: "Trip", start: at(2026, 3, 11), end: at(2026, 3, 13), allDay: true },
+        { id: "s", title: "Call", start: at(2026, 3, 14, 9), end: at(2026, 3, 14, 9, 30) },
+      ];
+    });
+    const times = (id: string) =>
+      [...el.querySelectorAll(`.ec-agenda [data-event-id="${id}"] .ec-event-time`)].map((t) => t.textContent!.trim());
+    expect(times("m")).toEqual(["1:00 AM - 12:00 AM (Day 1/3)", "All day (Day 2/3)", "12:00 AM - 2:00 AM (Day 3/3)"]);
+    expect(times("a")).toEqual(["All day (Day 1/2)", "All day (Day 2/2)"]);
+    expect(times("s")).toEqual(["9:00 AM - 9:30 AM"]);
   });
 });
 

@@ -107,6 +107,13 @@ describe("host-proof layout rules", () => {
     expect(icon).toMatch(/stroke:\s*currentColor/);
   });
 
+  it("one text-field style (.ec-input, with focus ring) for the editor and the new-event popup", () => {
+    const css = source("src/styles/tokens.css");
+    expect(css).toMatch(/\.ec-input \{[^}]*border: 1px solid var\(--ec-color-border-strong\)/);
+    expect(css).toMatch(/\.ec-input:focus-visible \{[^}]*box-shadow: 0 0 0 1px var\(--ec-color-focus\)/);
+    expect(source("src/components/scheduler/Editor.svelte")).not.toMatch(/\.ec-input \{/);
+  });
+
   it("a disabled primary button keeps its text colour and fades as a whole (no grey text on the accent fill)", () => {
     const rule = /\.ec-button-primary:disabled \{([^}]*)\}/.exec(source("src/styles/tokens.css"))![1];
     expect(rule).toMatch(/color:\s*var\(--ec-color-on-accent\)/);

@@ -55,7 +55,11 @@ interface CalendarEvent<T = unknown> {
 middle, and the end time — the start only on the segment where the event starts, the end only where it ends. The
 title keeps its width; the location is cut with an ellipsis first.
 
-**New-event popup:** a title field, the (optional) calendar icon and a date line — `March 9, 2026 (All day)`,
+**Toolbar title:** `December 2026`, `December 13 - 19, 2026`, `December 14, 2026` (Day). **Week/Day** time column:
+fixed width, `--ec-timegrid-gutter-width` (80px). **Agenda:** an event over several days shows each day's part, e.g.
+`1:00 AM - 12:00 AM (Day 1/3)`, `All day (Day 2/3)`, `12:00 AM - 2:00 AM (Day 3/3)` (label `dayOfSpan`).
+
+**New-event popup:** a title field (`.ec-input`, the editor's style), the (optional) calendar icon and a date line — `March 9, 2026 (All day)`,
 `March 9, 2026 - March 11, 2026 (All day)` or `March 9, 2026 (1:00 PM - 2:30 PM)` — then More details / Save, and a
 close button top-right. **Editor:** title, start, the all-day toggle, then the end for timed events only; an all-day
 event has a start day and keeps its length in days.
